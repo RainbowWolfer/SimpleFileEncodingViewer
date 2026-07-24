@@ -1,13 +1,15 @@
-using System.Windows;
+using System.Globalization;
 
 namespace SimpleFileEncodingViewer.Localization;
 
+/// <summary>
+/// Runtime UI culture switcher on top of standard .resx satellite assemblies.
+/// Changing culture + refreshing bound UI text does not require an app restart.
+/// </summary>
 public static class Loc
 {
     public const string English = "en";
-    public const string Chinese = "zh";
-
-    private static ResourceDictionary? _currentDict;
+    public const string Chinese = "zh-Hans";
 
     public static string CurrentLanguage { get; private set; } = English;
 
@@ -17,29 +19,22 @@ public static class Loc
 
     public static void SetLanguage(string language, bool force = false)
     {
-        language = language.Equals(Chinese, StringComparison.OrdinalIgnoreCase) ? Chinese : English;
+        language = Normalize(language);
         if (!force && language == CurrentLanguage)
         {
             return;
         }
 
-        var dict = new ResourceDictionary
-        {
-            Source = new Uri(
-                language == Chinese
-                    ? "pack://application:,,,/Localization/Strings.zh.xaml"
-                    : "pack://application:,,,/Localization/Strings.en.xaml",
-                UriKind.Absolute)
-        };
+        var culture = CultureInfo.GetCultureInfo(language);
 
-        var appResources = Application.Current.Resources.MergedDictionaries;
-        if (_currentDict is not null)
-        {
-            appResources.Remove(_currentDict);
-        }
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentCulture = culture;
 
-        appResources.Add(dict);
-        _currentDict = dict;
+        // Strongly-typed Strings.* and ResourceManager lookups honor this override.
+        Strings.Culture = culture;
+
         CurrentLanguage = language;
         LanguageChanged?.Invoke();
     }
@@ -47,26 +42,31 @@ public static class Loc
     public static void ToggleLanguage() =>
         SetLanguage(CurrentLanguage == Chinese ? English : Chinese);
 
-    public static string T(string key)
-    {
-        if (Application.Current?.TryFindResource(key) is string value)
-        {
-            return value;
-        }
-
-        return key;
-    }
+    public static string T(string key) =>
+        Strings.ResourceManager.GetString(key, Strings.Culture) ?? key;
 
     public static string Tf(string key, params object[] args)
     {
         var format = T(key);
         try
         {
-            return string.Format(format, args);
+            return string.Format(CultureInfo.CurrentCulture, format, args);
         }
         catch (FormatException)
         {
             return format;
         }
+    }
+
+    private static string Normalize(string language)
+    {
+        if (language.Equals(Chinese, StringComparison.OrdinalIgnoreCase) ||
+            language.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
+            language.StartsWith("zh-", StringComparison.OrdinalIgnoreCase))
+        {
+            return Chinese;
+        }
+
+        return English;
     }
 }

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Simple File Encoding Viewer</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="BrowseDialogTitle" xml:space="preserve">
+    <value>Select a folder to scan</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ColConfidence" xml:space="preserve">
+    <value>Confidence</value>
+  </data>
+  <data name="ColCount" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="ColDetail" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="ColEncoding" xml:space="preserve">
+    <value>Encoding</value>
+  </data>
+  <data name="ColEncodingOrFile" xml:space="preserve">
+    <value>Encoding / File</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>Collapse All</value>
+  </data>
+  <data name="ColLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="ColName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColPath" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="DetAscii" xml:space="preserve">
+    <value>All bytes are ASCII</value>
+  </data>
+  <data name="DetByBom" xml:space="preserve">
+    <value>Determined by BOM</value>
+  </data>
+  <data name="DetChineseFallback" xml:space="preserve">
+    <value>Chinese encoding fallback</value>
+  </data>
+  <data name="DetEmptyFile" xml:space="preserve">
+    <value>Empty file</value>
+  </data>
+  <data name="DetEmptyLen0" xml:space="preserve">
+    <value>File length is 0</value>
+  </data>
+  <data name="DetEmptyUnreadable" xml:space="preserve">
+    <value>Unable to read content</value>
+  </data>
+  <data name="DetGb18030Four" xml:space="preserve">
+    <value>Contains GB18030 4-byte sequences</value>
+  </data>
+  <data name="DetGb2312" xml:space="preserve">
+    <value>Bytes fit GB2312 double-byte range (also compatible with GBK)</value>
+  </data>
+  <data name="DetGbk" xml:space="preserve">
+    <value>Compatible with GBK (no GB18030 4-byte sequences)</value>
+  </data>
+  <data name="DetHeuristic" xml:space="preserve">
+    <value>Heuristic detection (confidence {0:P0})</value>
+  </data>
+  <data name="DetInvalidUtf8" xml:space="preserve">
+    <value>Invalid UTF-8; Chinese fallback failed</value>
+  </data>
+  <data name="DetNoAccess" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="DetOverride" xml:space="preserve">
+    <value>{0} (overrode false {1} {2:P0})</value>
+  </data>
+  <data name="DetReadFailed" xml:space="preserve">
+    <value>Read failed</value>
+  </data>
+  <data name="DetUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="DetUnknownDetail" xml:space="preserve">
+    <value>Unable to detect encoding</value>
+  </data>
+  <data name="EmptyCancelled" xml:space="preserve">
+    <value>Scan cancelled</value>
+  </data>
+  <data name="EmptyDirMissing" xml:space="preserve">
+    <value>Directory does not exist</value>
+  </data>
+  <data name="EmptyNoneFound" xml:space="preserve">
+    <value>No detectable files found</value>
+  </data>
+  <data name="EmptyNotLoaded" xml:space="preserve">
+    <value>No files loaded</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>Expand All</value>
+  </data>
+  <data name="ExpandCollapseTooltip" xml:space="preserve">
+    <value>Expand / Collapse</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportDefaultName" xml:space="preserve">
+    <value>encoding-report.xlsx</value>
+  </data>
+  <data name="ExportDialogTitle" xml:space="preserve">
+    <value>Export workbook</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Export failed</value>
+  </data>
+  <data name="ExportFilter" xml:space="preserve">
+    <value>Excel Workbook (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="ExportSuccess" xml:space="preserve">
+    <value>Exported successfully:
+{0}</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="MsgDirMissing" xml:space="preserve">
+    <value>Directory does not exist.</value>
+  </data>
+  <data name="MsgError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="MsgInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="MsgOpenFailed" xml:space="preserve">
+    <value>Failed to open file</value>
+  </data>
+  <data name="MsgScanFailed" xml:space="preserve">
+    <value>Scan failed</value>
+  </data>
+  <data name="MsgScanFirst" xml:space="preserve">
+    <value>Please scan a folder first.</value>
+  </data>
+  <data name="MsgSelectFolder" xml:space="preserve">
+    <value>Please select or enter a folder path first.</value>
+  </data>
+  <data name="PathTooltip" xml:space="preserve">
+    <value>Folder path</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="SheetFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="SheetSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="StatusCancelled" xml:space="preserve">
+    <value>Scan cancelled.</value>
+  </data>
+  <data name="StatusDirMissing" xml:space="preserve">
+    <value>Directory does not exist.</value>
+  </data>
+  <data name="StatusDone" xml:space="preserve">
+    <value>Done: {0} files. Double-click folders to expand/collapse; double-click files to open.</value>
+  </data>
+  <data name="StatusFailed" xml:space="preserve">
+    <value>Scan failed.</value>
+  </data>
+  <data name="StatusNoneFound" xml:space="preserve">
+    <value>No detectable files found (bin, obj, node_modules, .git, etc. are skipped).</value>
+  </data>
+  <data name="StatusProgress" xml:space="preserve">
+    <value>Detected {0} files — {1}</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Select a folder to start scanning.</value>
+  </data>
+  <data name="StatusScanning" xml:space="preserve">
+    <value>Scanning…</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="SummaryGroupCount" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="SummaryGroupDetail" xml:space="preserve">
+    <value>{0}: {1} files</value>
+  </data>
+  <data name="SummaryHeader" xml:space="preserve">
+    <value>Encoding summary — {0} encodings, {1} files</value>
+  </data>
+  <data name="SummaryRootName" xml:space="preserve">
+    <value>Encoding Summary</value>
+  </data>
+  <data name="SummarySourceDir" xml:space="preserve">
+    <value>Source folder: {0}</value>
+  </data>
+  <data name="SummaryStatus" xml:space="preserve">
+    <value>Double-click an encoding group to expand/collapse; double-click a file to open.</value>
+  </data>
+  <data name="SummaryTitle" xml:space="preserve">
+    <value>Encoding Summary</value>
+  </data>
+  <data name="SummaryTitleWithCount" xml:space="preserve">
+    <value>Encoding Summary — {0} files</value>
+  </data>
+  <data name="SummaryTotalFiles" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="TypeFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="TypeFolder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="TypeGroup" xml:space="preserve">
+    <value>Encoding</value>
+  </data>
+  <data name="UnknownEncoding" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+</root>

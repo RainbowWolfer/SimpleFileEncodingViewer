@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>简易文件编码查看器</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>选择目录</value>
+  </data>
+  <data name="BrowseDialogTitle" xml:space="preserve">
+    <value>选择要扫描的目录</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="ColConfidence" xml:space="preserve">
+    <value>置信度</value>
+  </data>
+  <data name="ColCount" xml:space="preserve">
+    <value>数量</value>
+  </data>
+  <data name="ColDetail" xml:space="preserve">
+    <value>说明</value>
+  </data>
+  <data name="ColEncoding" xml:space="preserve">
+    <value>编码</value>
+  </data>
+  <data name="ColEncodingOrFile" xml:space="preserve">
+    <value>编码 / 文件</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>全部折叠</value>
+  </data>
+  <data name="ColLevel" xml:space="preserve">
+    <value>层级</value>
+  </data>
+  <data name="ColName" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="ColPath" xml:space="preserve">
+    <value>路径</value>
+  </data>
+  <data name="ColType" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="DetAscii" xml:space="preserve">
+    <value>全部为 ASCII 字节</value>
+  </data>
+  <data name="DetByBom" xml:space="preserve">
+    <value>通过 BOM 确定</value>
+  </data>
+  <data name="DetChineseFallback" xml:space="preserve">
+    <value>中文编码回退检测</value>
+  </data>
+  <data name="DetEmptyFile" xml:space="preserve">
+    <value>空文件</value>
+  </data>
+  <data name="DetEmptyLen0" xml:space="preserve">
+    <value>文件长度为 0</value>
+  </data>
+  <data name="DetEmptyUnreadable" xml:space="preserve">
+    <value>无法读取内容</value>
+  </data>
+  <data name="DetGb18030Four" xml:space="preserve">
+    <value>含 GB18030 四字节序列</value>
+  </data>
+  <data name="DetGb2312" xml:space="preserve">
+    <value>字节落在 GB2312 双字节区（亦兼容 GBK）</value>
+  </data>
+  <data name="DetGbk" xml:space="preserve">
+    <value>兼容 GBK（无 GB18030 四字节序列）</value>
+  </data>
+  <data name="DetHeuristic" xml:space="preserve">
+    <value>启发式检测（置信度 {0:P0}）</value>
+  </data>
+  <data name="DetInvalidUtf8" xml:space="preserve">
+    <value>非合法 UTF-8，且中文回退失败</value>
+  </data>
+  <data name="DetNoAccess" xml:space="preserve">
+    <value>无访问权限</value>
+  </data>
+  <data name="DetOverride" xml:space="preserve">
+    <value>{0}（覆盖误判 {1} {2:P0}）</value>
+  </data>
+  <data name="DetReadFailed" xml:space="preserve">
+    <value>读取失败</value>
+  </data>
+  <data name="DetUnknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="DetUnknownDetail" xml:space="preserve">
+    <value>无法识别编码</value>
+  </data>
+  <data name="EmptyCancelled" xml:space="preserve">
+    <value>扫描已取消</value>
+  </data>
+  <data name="EmptyDirMissing" xml:space="preserve">
+    <value>目录不存在</value>
+  </data>
+  <data name="EmptyNoneFound" xml:space="preserve">
+    <value>未找到可检测文件</value>
+  </data>
+  <data name="EmptyNotLoaded" xml:space="preserve">
+    <value>尚未加载文件</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>全部展开</value>
+  </data>
+  <data name="ExpandCollapseTooltip" xml:space="preserve">
+    <value>展开/折叠</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="ExportDefaultName" xml:space="preserve">
+    <value>encoding-report.xlsx</value>
+  </data>
+  <data name="ExportDialogTitle" xml:space="preserve">
+    <value>导出工作簿</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>导出失败</value>
+  </data>
+  <data name="ExportFilter" xml:space="preserve">
+    <value>Excel 工作簿 (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="ExportSuccess" xml:space="preserve">
+    <value>导出成功：
+{0}</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="MsgDirMissing" xml:space="preserve">
+    <value>目录不存在。</value>
+  </data>
+  <data name="MsgError" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="MsgInfo" xml:space="preserve">
+    <value>提示</value>
+  </data>
+  <data name="MsgOpenFailed" xml:space="preserve">
+    <value>打开文件失败</value>
+  </data>
+  <data name="MsgScanFailed" xml:space="preserve">
+    <value>扫描失败</value>
+  </data>
+  <data name="MsgScanFirst" xml:space="preserve">
+    <value>请先扫描一个目录。</value>
+  </data>
+  <data name="MsgSelectFolder" xml:space="preserve">
+    <value>请先选择或输入一个目录路径。</value>
+  </data>
+  <data name="PathTooltip" xml:space="preserve">
+    <value>目录路径</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>扫描</value>
+  </data>
+  <data name="SheetFiles" xml:space="preserve">
+    <value>文件列表</value>
+  </data>
+  <data name="SheetSummary" xml:space="preserve">
+    <value>编码汇总</value>
+  </data>
+  <data name="StatusCancelled" xml:space="preserve">
+    <value>已取消扫描。</value>
+  </data>
+  <data name="StatusDirMissing" xml:space="preserve">
+    <value>目录不存在。</value>
+  </data>
+  <data name="StatusDone" xml:space="preserve">
+    <value>完成：共 {0} 个文件。双击文件夹展开/折叠，双击文件可打开。</value>
+  </data>
+  <data name="StatusFailed" xml:space="preserve">
+    <value>扫描失败。</value>
+  </data>
+  <data name="StatusNoneFound" xml:space="preserve">
+    <value>未找到可检测文件（已跳过 bin、obj、node_modules、.git 等）。</value>
+  </data>
+  <data name="StatusProgress" xml:space="preserve">
+    <value>已检测 {0} 个文件 — {1}</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>请选择一个目录开始扫描。</value>
+  </data>
+  <data name="StatusScanning" xml:space="preserve">
+    <value>正在扫描…</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>总结</value>
+  </data>
+  <data name="SummaryGroupCount" xml:space="preserve">
+    <value>{0} 个</value>
+  </data>
+  <data name="SummaryGroupDetail" xml:space="preserve">
+    <value>{0}：{1} 个文件</value>
+  </data>
+  <data name="SummaryHeader" xml:space="preserve">
+    <value>按编码汇总 — {0} 种编码，共 {1} 个文件</value>
+  </data>
+  <data name="SummaryRootName" xml:space="preserve">
+    <value>编码统计</value>
+  </data>
+  <data name="SummarySourceDir" xml:space="preserve">
+    <value>来源目录：{0}</value>
+  </data>
+  <data name="SummaryStatus" xml:space="preserve">
+    <value>双击编码分组可展开/折叠；双击文件可打开。</value>
+  </data>
+  <data name="SummaryTitle" xml:space="preserve">
+    <value>编码统计</value>
+  </data>
+  <data name="SummaryTitleWithCount" xml:space="preserve">
+    <value>编码统计 — {0} 个文件</value>
+  </data>
+  <data name="SummaryTotalFiles" xml:space="preserve">
+    <value>{0} 个文件</value>
+  </data>
+  <data name="TypeFile" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="TypeFolder" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="TypeGroup" xml:space="preserve">
+    <value>编码</value>
+  </data>
+  <data name="UnknownEncoding" xml:space="preserve">
+    <value>未知</value>
+  </data>
+</root>
