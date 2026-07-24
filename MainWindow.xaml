@@ -70,7 +70,8 @@
                 <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButton}" Click="Cancel_Click"
                         IsEnabled="False" />
                 <Button Content="全部展开" Style="{StaticResource SecondaryButton}" Click="ExpandAll_Click" />
-                <Button Content="全部折叠" Style="{StaticResource SecondaryButton}" Click="CollapseAll_Click" Margin="0" />
+                <Button Content="全部折叠" Style="{StaticResource SecondaryButton}" Click="CollapseAll_Click" />
+                <Button x:Name="SummaryButton" Content="总结" Style="{StaticResource ToolbarButton}" Click="Summary_Click" Margin="0" />
             </StackPanel>
             <TextBox x:Name="PathBox"
                      Height="32"

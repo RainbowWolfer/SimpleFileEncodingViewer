@@ -12,6 +12,8 @@ public sealed class TreeFlatView
     private FileTreeNode? _root;
     public ObservableCollection<FileTreeNode> Rows { get; } = [];
 
+    public FileTreeNode? Root => _root;
+
     public void SetRoot(FileTreeNode? root)
     {
         _root = root;
@@ -37,7 +39,7 @@ public sealed class TreeFlatView
 
     public void Toggle(FileTreeNode node)
     {
-        if (!node.IsDirectory || !node.HasChildren)
+        if (!node.HasChildren)
         {
             return;
         }

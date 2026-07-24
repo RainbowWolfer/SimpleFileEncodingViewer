@@ -60,6 +60,22 @@ public partial class MainWindow : Window
 
     private void CollapseAll_Click(object sender, RoutedEventArgs e) => _flatView.CollapseAll();
 
+    private void Summary_Click(object sender, RoutedEventArgs e)
+    {
+        if (_flatView.Root is null)
+        {
+            MessageBox.Show(this, "请先扫描一个目录。", "提示",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new SummaryWindow(_flatView.Root)
+        {
+            Owner = this
+        };
+        window.Show();
+    }
+
     private void Expander_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: FileTreeNode node })
