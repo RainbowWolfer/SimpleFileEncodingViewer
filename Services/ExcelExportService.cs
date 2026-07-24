@@ -22,10 +22,11 @@ public static class ExcelExportService
         sheet.Cell(1, 2).Value = Loc.T("ColType");
         sheet.Cell(1, 3).Value = Loc.T("ColName");
         sheet.Cell(1, 4).Value = Loc.T("ColEncoding");
-        sheet.Cell(1, 5).Value = Loc.T("ColConfidence");
-        sheet.Cell(1, 6).Value = Loc.T("ColPath");
-        sheet.Cell(1, 7).Value = Loc.T("ColDetail");
-        StyleHeader(sheet.Range(1, 1, 1, 7));
+        sheet.Cell(1, 5).Value = Loc.T("ColLineEnding");
+        sheet.Cell(1, 6).Value = Loc.T("ColConfidence");
+        sheet.Cell(1, 7).Value = Loc.T("ColPath");
+        sheet.Cell(1, 8).Value = Loc.T("ColDetail");
+        StyleHeader(sheet.Range(1, 1, 1, 8));
 
         var row = 2;
         WriteFileRows(sheet, root, depth: 0, ref row);
@@ -40,9 +41,10 @@ public static class ExcelExportService
         sheet.Cell(row, 2).Value = node.IsDirectory ? Loc.T("TypeFolder") : Loc.T("TypeFile");
         sheet.Cell(row, 3).Value = new string(' ', depth * 2) + node.Name;
         sheet.Cell(row, 4).Value = node.EncodingDisplay;
-        sheet.Cell(row, 5).Value = node.ConfidenceDisplay;
-        sheet.Cell(row, 6).Value = node.FullPath;
-        sheet.Cell(row, 7).Value = node.Detail;
+        sheet.Cell(row, 5).Value = node.LineEndingDisplay;
+        sheet.Cell(row, 6).Value = node.ConfidenceDisplay;
+        sheet.Cell(row, 7).Value = node.FullPath;
+        sheet.Cell(row, 8).Value = node.Detail;
         row++;
 
         foreach (var child in node.Children)
@@ -53,37 +55,51 @@ public static class ExcelExportService
 
     private static void WriteSummarySheet(IXLWorksheet sheet, FileTreeNode scanRoot)
     {
-        sheet.Cell(1, 1).Value = Loc.T("ColEncoding");
-        sheet.Cell(1, 2).Value = Loc.T("ColCount");
-        sheet.Cell(1, 3).Value = Loc.T("ColName");
-        sheet.Cell(1, 4).Value = Loc.T("ColPath");
-        sheet.Cell(1, 5).Value = Loc.T("ColConfidence");
-        sheet.Cell(1, 6).Value = Loc.T("ColDetail");
-        StyleHeader(sheet.Range(1, 1, 1, 6));
+        sheet.Cell(1, 1).Value = Loc.T("ColType");
+        sheet.Cell(1, 2).Value = Loc.T("ColEncodingOrFile");
+        sheet.Cell(1, 3).Value = Loc.T("ColCount");
+        sheet.Cell(1, 4).Value = Loc.T("ColName");
+        sheet.Cell(1, 5).Value = Loc.T("ColPath");
+        sheet.Cell(1, 6).Value = Loc.T("ColLineEnding");
+        sheet.Cell(1, 7).Value = Loc.T("ColConfidence");
+        sheet.Cell(1, 8).Value = Loc.T("ColDetail");
+        StyleHeader(sheet.Range(1, 1, 1, 8));
 
         var summary = EncodingSummaryBuilder.Build(scanRoot);
         var row = 2;
 
-        foreach (var group in summary.Children)
+        foreach (var section in summary.Children)
         {
-            sheet.Cell(row, 1).Value = group.Name;
-            sheet.Cell(row, 2).Value = group.Children.Count;
-            sheet.Cell(row, 3).Value = group.Name;
-            sheet.Cell(row, 4).Value = "";
-            sheet.Cell(row, 5).Value = "";
-            sheet.Cell(row, 6).Value = group.Detail;
+            sheet.Cell(row, 1).Value = section.Name;
+            sheet.Cell(row, 2).Value = section.Name;
+            sheet.Cell(row, 3).Value = section.Children.Sum(g => g.Children.Count);
+            sheet.Cell(row, 4).Value = section.Name;
+            sheet.Cell(row, 8).Value = section.Detail;
             sheet.Row(row).Style.Font.SetBold();
             row++;
 
-            foreach (var file in group.Children)
+            foreach (var group in section.Children)
             {
-                sheet.Cell(row, 1).Value = group.Name;
-                sheet.Cell(row, 2).Value = "";
-                sheet.Cell(row, 3).Value = file.Name;
-                sheet.Cell(row, 4).Value = file.FullPath;
-                sheet.Cell(row, 5).Value = file.ConfidenceDisplay;
-                sheet.Cell(row, 6).Value = file.Detail;
+                sheet.Cell(row, 1).Value = section.Name;
+                sheet.Cell(row, 2).Value = group.Name;
+                sheet.Cell(row, 3).Value = group.Children.Count;
+                sheet.Cell(row, 4).Value = group.Name;
+                sheet.Cell(row, 8).Value = group.Detail;
+                sheet.Row(row).Style.Font.SetBold();
                 row++;
+
+                foreach (var file in group.Children)
+                {
+                    sheet.Cell(row, 1).Value = section.Name;
+                    sheet.Cell(row, 2).Value = group.Name;
+                    sheet.Cell(row, 3).Value = "";
+                    sheet.Cell(row, 4).Value = file.Name;
+                    sheet.Cell(row, 5).Value = file.FullPath;
+                    sheet.Cell(row, 6).Value = file.LineEndingDisplay;
+                    sheet.Cell(row, 7).Value = file.ConfidenceDisplay;
+                    sheet.Cell(row, 8).Value = file.Detail;
+                    row++;
+                }
             }
         }
 

@@ -12,7 +12,8 @@ public partial class SummaryWindow : Window
 {
     private readonly TreeFlatView _flatView = new();
     private readonly FileTreeNode _scanRoot;
-    private int _groupCount;
+    private int _encodingGroupCount;
+    private int _lineEndingGroupCount;
     private int _fileCount;
 
     public SummaryWindow(FileTreeNode scanRoot)
@@ -34,8 +35,13 @@ public partial class SummaryWindow : Window
     private void RebuildTree()
     {
         var summaryRoot = EncodingSummaryBuilder.Build(_scanRoot);
-        _groupCount = summaryRoot.Children.Count;
-        _fileCount = summaryRoot.Children.Sum(g => g.Children.Count);
+        var encodingSection = summaryRoot.Children.ElementAtOrDefault(0);
+        var lineEndingSection = summaryRoot.Children.ElementAtOrDefault(1);
+
+        _encodingGroupCount = encodingSection?.Children.Count ?? 0;
+        _lineEndingGroupCount = lineEndingSection?.Children.Count ?? 0;
+        _fileCount = encodingSection?.Children.Sum(g => g.Children.Count) ?? 0;
+
         _flatView.SetRoot(summaryRoot);
         SummaryGrid.ItemsSource = _flatView.Rows;
     }
@@ -43,7 +49,7 @@ public partial class SummaryWindow : Window
     private void ApplyLanguage()
     {
         Title = Loc.Tf("SummaryTitleWithCount", _fileCount);
-        HeaderText.Text = Loc.Tf("SummaryHeader", _groupCount, _fileCount);
+        HeaderText.Text = Loc.Tf("SummaryHeader", _encodingGroupCount, _lineEndingGroupCount, _fileCount);
         StatusText.Text = Loc.T("SummaryStatus");
         ExpandAllButton.Content = Loc.T("ExpandAll");
         CollapseAllButton.Content = Loc.T("CollapseAll");

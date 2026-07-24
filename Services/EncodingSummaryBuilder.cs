@@ -8,14 +8,13 @@ public static class EncodingSummaryBuilder
     public static FileTreeNode Build(FileTreeNode scanRoot)
     {
         var filesByEncoding = new Dictionary<string, List<FileTreeNode>>(StringComparer.OrdinalIgnoreCase);
-        CollectFiles(scanRoot, filesByEncoding);
+        var filesByLineEnding = new Dictionary<string, List<FileTreeNode>>(StringComparer.OrdinalIgnoreCase);
+        CollectFiles(scanRoot, filesByEncoding, filesByLineEnding);
 
-        var ordered = filesByEncoding
-            .OrderByDescending(kv => kv.Value.Count)
-            .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var encodingOrdered = OrderGroups(filesByEncoding);
+        var lineEndingOrdered = OrderGroups(filesByLineEnding, PreferLineEndingOrder);
 
-        var total = ordered.Sum(kv => kv.Value.Count);
+        var total = encodingOrdered.Sum(kv => kv.Value.Count);
         var root = new FileTreeNode
         {
             Name = Loc.T("SummaryRootName"),
@@ -25,15 +24,50 @@ public static class EncodingSummaryBuilder
             Detail = Loc.Tf("SummarySourceDir", scanRoot.FullPath)
         };
 
-        foreach (var (encoding, files) in ordered)
+        root.Children.Add(BuildSection(
+            Loc.T("SummarySectionEncoding"),
+            Loc.Tf("SummarySectionEncodingDetail", encodingOrdered.Count, total),
+            encodingOrdered,
+            Loc.T("UnknownEncoding")));
+
+        root.Children.Add(BuildSection(
+            Loc.T("SummarySectionLineEnding"),
+            Loc.Tf("SummarySectionLineEndingDetail", lineEndingOrdered.Count, total),
+            lineEndingOrdered,
+            Loc.T("UnknownLineEnding")));
+
+        root.NotifyChildrenChanged();
+        root.IsExpanded = true;
+        return root;
+    }
+
+    private static FileTreeNode BuildSection(
+        string sectionName,
+        string sectionDetail,
+        List<KeyValuePair<string, List<FileTreeNode>>> groups,
+        string unknownKey)
+    {
+        var total = groups.Sum(kv => kv.Value.Count);
+        var section = new FileTreeNode
         {
+            Name = sectionName,
+            FullPath = "",
+            IsDirectory = true,
+            EncodingDisplay = Loc.Tf("SummaryGroupCount", total),
+            Detail = sectionDetail,
+            IsExpanded = true
+        };
+
+        foreach (var (key, files) in groups)
+        {
+            var label = string.IsNullOrWhiteSpace(key) ? unknownKey : key;
             var group = new FileTreeNode
             {
-                Name = encoding,
+                Name = label,
                 FullPath = "",
                 IsDirectory = true,
                 EncodingDisplay = Loc.Tf("SummaryGroupCount", files.Count),
-                Detail = Loc.Tf("SummaryGroupDetail", encoding, files.Count),
+                Detail = Loc.Tf("SummaryGroupDetail", label, files.Count),
                 IsExpanded = false
             };
 
@@ -45,43 +79,107 @@ public static class EncodingSummaryBuilder
                     FullPath = file.FullPath,
                     IsDirectory = false,
                     EncodingDisplay = "",
+                    LineEndingDisplay = file.LineEndingDisplay,
                     ConfidenceDisplay = file.ConfidenceDisplay,
                     Detail = file.Detail
                 });
             }
 
             group.NotifyChildrenChanged();
-            root.Children.Add(group);
+            section.Children.Add(group);
         }
 
-        root.NotifyChildrenChanged();
-        root.IsExpanded = true;
-        return root;
+        section.NotifyChildrenChanged();
+        return section;
+    }
+
+    private static List<KeyValuePair<string, List<FileTreeNode>>> OrderGroups(
+        Dictionary<string, List<FileTreeNode>> map,
+        Comparison<string>? keyOrder = null)
+    {
+        var list = map.ToList();
+        list.Sort((a, b) =>
+        {
+            var byCount = b.Value.Count.CompareTo(a.Value.Count);
+            if (byCount != 0)
+            {
+                return byCount;
+            }
+
+            if (keyOrder is not null)
+            {
+                var custom = keyOrder(a.Key, b.Key);
+                if (custom != 0)
+                {
+                    return custom;
+                }
+            }
+
+            return StringComparer.OrdinalIgnoreCase.Compare(a.Key, b.Key);
+        });
+        return list;
+    }
+
+    private static int PreferLineEndingOrder(string a, string b) =>
+        LineEndingRank(a).CompareTo(LineEndingRank(b));
+
+    private static int LineEndingRank(string key)
+    {
+        if (key.Equals("CRLF", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (key.Equals("LF", StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        if (key.Equals("CR", StringComparison.OrdinalIgnoreCase))
+        {
+            return 2;
+        }
+
+        if (key.Equals("Mixed", StringComparison.OrdinalIgnoreCase) ||
+            key.Equals("混合", StringComparison.Ordinal))
+        {
+            return 3;
+        }
+
+        return 4;
     }
 
     private static void CollectFiles(
         FileTreeNode node,
-        Dictionary<string, List<FileTreeNode>> filesByEncoding)
+        Dictionary<string, List<FileTreeNode>> filesByEncoding,
+        Dictionary<string, List<FileTreeNode>> filesByLineEnding)
     {
         if (!node.IsDirectory)
         {
-            var key = string.IsNullOrWhiteSpace(node.EncodingDisplay)
-                ? Loc.T("UnknownEncoding")
-                : node.EncodingDisplay;
-
-            if (!filesByEncoding.TryGetValue(key, out var list))
-            {
-                list = [];
-                filesByEncoding[key] = list;
-            }
-
-            list.Add(node);
+            Add(filesByEncoding, node.EncodingDisplay, Loc.T("UnknownEncoding"), node);
+            Add(filesByLineEnding, node.LineEndingDisplay, Loc.T("UnknownLineEnding"), node);
             return;
         }
 
         foreach (var child in node.Children)
         {
-            CollectFiles(child, filesByEncoding);
+            CollectFiles(child, filesByEncoding, filesByLineEnding);
         }
+    }
+
+    private static void Add(
+        Dictionary<string, List<FileTreeNode>> map,
+        string? key,
+        string fallback,
+        FileTreeNode node)
+    {
+        var resolved = string.IsNullOrWhiteSpace(key) ? fallback : key;
+        if (!map.TryGetValue(resolved, out var list))
+        {
+            list = [];
+            map[resolved] = list;
+        }
+
+        list.Add(node);
     }
 }

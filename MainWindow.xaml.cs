@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         PathBox.ToolTip = Loc.T("PathTooltip");
         ColName.Header = Loc.T("ColName");
         ColEncoding.Header = Loc.T("ColEncoding");
+        ColLineEnding.Header = Loc.T("ColLineEnding");
         ColConfidence.Header = Loc.T("ColConfidence");
         ColDetail.Header = Loc.T("ColDetail");
         RefreshStatusText();

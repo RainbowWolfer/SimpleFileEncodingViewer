@@ -58,7 +58,10 @@
     <value>Encoding</value>
   </data>
   <data name="ColEncodingOrFile" xml:space="preserve">
-    <value>Encoding / File</value>
+    <value>Group / File</value>
+  </data>
+  <data name="ColLineEnding" xml:space="preserve">
+    <value>Line Ending</value>
   </data>
   <data name="CollapseAll" xml:space="preserve">
     <value>Collapse All</value>
@@ -230,22 +233,34 @@
     <value>{0}: {1} files</value>
   </data>
   <data name="SummaryHeader" xml:space="preserve">
-    <value>Encoding summary — {0} encodings, {1} files</value>
+    <value>Summary — {0} encodings, {1} line endings, {2} files</value>
   </data>
   <data name="SummaryRootName" xml:space="preserve">
-    <value>Encoding Summary</value>
+    <value>Scan Summary</value>
+  </data>
+  <data name="SummarySectionEncoding" xml:space="preserve">
+    <value>By Encoding</value>
+  </data>
+  <data name="SummarySectionEncodingDetail" xml:space="preserve">
+    <value>{0} encodings, {1} files</value>
+  </data>
+  <data name="SummarySectionLineEnding" xml:space="preserve">
+    <value>By Line Ending</value>
+  </data>
+  <data name="SummarySectionLineEndingDetail" xml:space="preserve">
+    <value>{0} line endings, {1} files</value>
   </data>
   <data name="SummarySourceDir" xml:space="preserve">
     <value>Source folder: {0}</value>
   </data>
   <data name="SummaryStatus" xml:space="preserve">
-    <value>Double-click an encoding group to expand/collapse; double-click a file to open.</value>
+    <value>Double-click a group to expand/collapse; double-click a file to open.</value>
   </data>
   <data name="SummaryTitle" xml:space="preserve">
-    <value>Encoding Summary</value>
+    <value>Scan Summary</value>
   </data>
   <data name="SummaryTitleWithCount" xml:space="preserve">
-    <value>Encoding Summary — {0} files</value>
+    <value>Scan Summary — {0} files</value>
   </data>
   <data name="SummaryTotalFiles" xml:space="preserve">
     <value>{0} files</value>
@@ -261,5 +276,14 @@
   </data>
   <data name="UnknownEncoding" xml:space="preserve">
     <value>Unknown</value>
+  </data>
+  <data name="UnknownLineEnding" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="LineEndingMixed" xml:space="preserve">
+    <value>Mixed</value>
+  </data>
+  <data name="LineEndingNone" xml:space="preserve">
+    <value>None</value>
   </data>
 </root>

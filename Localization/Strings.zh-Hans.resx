@@ -58,7 +58,10 @@
     <value>编码</value>
   </data>
   <data name="ColEncodingOrFile" xml:space="preserve">
-    <value>编码 / 文件</value>
+    <value>分组 / 文件</value>
+  </data>
+  <data name="ColLineEnding" xml:space="preserve">
+    <value>换行符</value>
   </data>
   <data name="CollapseAll" xml:space="preserve">
     <value>全部折叠</value>
@@ -230,22 +233,34 @@
     <value>{0}：{1} 个文件</value>
   </data>
   <data name="SummaryHeader" xml:space="preserve">
-    <value>按编码汇总 — {0} 种编码，共 {1} 个文件</value>
+    <value>汇总 — {0} 种编码，{1} 种换行，共 {2} 个文件</value>
   </data>
   <data name="SummaryRootName" xml:space="preserve">
-    <value>编码统计</value>
+    <value>扫描统计</value>
+  </data>
+  <data name="SummarySectionEncoding" xml:space="preserve">
+    <value>按编码</value>
+  </data>
+  <data name="SummarySectionEncodingDetail" xml:space="preserve">
+    <value>{0} 种编码，共 {1} 个文件</value>
+  </data>
+  <data name="SummarySectionLineEnding" xml:space="preserve">
+    <value>按换行符</value>
+  </data>
+  <data name="SummarySectionLineEndingDetail" xml:space="preserve">
+    <value>{0} 种换行，共 {1} 个文件</value>
   </data>
   <data name="SummarySourceDir" xml:space="preserve">
     <value>来源目录：{0}</value>
   </data>
   <data name="SummaryStatus" xml:space="preserve">
-    <value>双击编码分组可展开/折叠；双击文件可打开。</value>
+    <value>双击分组可展开/折叠；双击文件可打开。</value>
   </data>
   <data name="SummaryTitle" xml:space="preserve">
-    <value>编码统计</value>
+    <value>扫描统计</value>
   </data>
   <data name="SummaryTitleWithCount" xml:space="preserve">
-    <value>编码统计 — {0} 个文件</value>
+    <value>扫描统计 — {0} 个文件</value>
   </data>
   <data name="SummaryTotalFiles" xml:space="preserve">
     <value>{0} 个文件</value>
@@ -261,5 +276,14 @@
   </data>
   <data name="UnknownEncoding" xml:space="preserve">
     <value>未知</value>
+  </data>
+  <data name="UnknownLineEnding" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="LineEndingMixed" xml:space="preserve">
+    <value>混合</value>
+  </data>
+  <data name="LineEndingNone" xml:space="preserve">
+    <value>无</value>
   </data>
 </root>

@@ -10,7 +10,8 @@ public sealed record EncodingResult(
     string? EncodingName,
     double Confidence,
     bool HasBom,
-    string Detail);
+    string Detail,
+    string LineEnding = "");
 
 public static class EncodingDetector
 {
@@ -110,7 +111,8 @@ public static class EncodingDetector
             using var stream = File.OpenRead(filePath);
             if (stream.Length == 0)
             {
-                return new EncodingResult(Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyLen0"));
+                return new EncodingResult(
+                    Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyLen0"), Loc.T("LineEndingNone"));
             }
 
             var length = (int)Math.Min(stream.Length, SampleSize);
@@ -118,7 +120,8 @@ public static class EncodingDetector
             var read = stream.Read(buffer, 0, length);
             if (read == 0)
             {
-                return new EncodingResult(Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyUnreadable"));
+                return new EncodingResult(
+                    Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyUnreadable"), Loc.T("LineEndingNone"));
             }
 
             if (read < length)
@@ -127,14 +130,16 @@ public static class EncodingDetector
             }
 
             var bom = DetectBom(buffer);
+            var lineEnding = DetectLineEnding(buffer, bom);
+
             if (bom is not null)
             {
-                return new EncodingResult(bom, bom, 1.0, true, Loc.T("DetByBom"));
+                return new EncodingResult(bom, bom, 1.0, true, Loc.T("DetByBom"), lineEnding);
             }
 
             if (IsAscii(buffer))
             {
-                return new EncodingResult("ASCII", "ASCII", 1.0, false, Loc.T("DetAscii"));
+                return new EncodingResult("ASCII", "ASCII", 1.0, false, Loc.T("DetAscii"), lineEnding);
             }
 
             var chineseFallback = TryChineseFallbacks(buffer);
@@ -143,8 +148,10 @@ public static class EncodingDetector
 
             if (best?.EncodingName is null)
             {
-                return chineseFallback
-                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetUnknownDetail"));
+                return WithLineEnding(
+                    chineseFallback
+                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetUnknownDetail")),
+                    lineEnding);
             }
 
             var display = NormalizeEncodingName(best.EncodingName, best.Encoding);
@@ -160,18 +167,23 @@ public static class EncodingDetector
                         "UTF-8",
                         confidence,
                         false,
-                        Loc.Tf("DetHeuristic", confidence));
+                        Loc.Tf("DetHeuristic", confidence),
+                        lineEnding);
                 }
 
-                return chineseFallback
-                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetInvalidUtf8"));
+                return WithLineEnding(
+                    chineseFallback
+                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetInvalidUtf8")),
+                    lineEnding);
             }
 
             // Narrow / normalize Chinese family labels from the detector.
             if (display is "GB18030" or "GBK" or "GB2312")
             {
-                return RefineChineseFamily(buffer, confidence) ?? chineseFallback
-                    ?? new EncodingResult(display, display, confidence, false, Loc.Tf("DetHeuristic", confidence));
+                return WithLineEnding(
+                    RefineChineseFamily(buffer, confidence) ?? chineseFallback
+                    ?? new EncodingResult(display, display, confidence, false, Loc.Tf("DetHeuristic", confidence)),
+                    lineEnding);
             }
 
             // Unlikely / weak detections: prefer Chinese match when available.
@@ -184,7 +196,8 @@ public static class EncodingDetector
                 {
                     return chineseFallback with
                     {
-                        Detail = Loc.Tf("DetOverride", chineseFallback.Detail, display, confidence)
+                        Detail = Loc.Tf("DetOverride", chineseFallback.Detail, display, confidence),
+                        LineEnding = lineEnding
                     };
                 }
             }
@@ -194,11 +207,143 @@ public static class EncodingDetector
                 best.EncodingName,
                 confidence,
                 false,
-                Loc.Tf("DetHeuristic", confidence));
+                Loc.Tf("DetHeuristic", confidence),
+                lineEnding);
         }
         catch (Exception ex)
         {
-            return new EncodingResult(Loc.T("DetReadFailed"), null, 0, false, ex.Message);
+            return new EncodingResult(Loc.T("DetReadFailed"), null, 0, false, ex.Message, "");
+        }
+    }
+
+    private static EncodingResult WithLineEnding(EncodingResult result, string lineEnding) =>
+        result with { LineEnding = lineEnding };
+
+    /// <summary>
+    /// Detects CRLF / LF / CR / Mixed / None from a sample buffer.
+    /// UTF-16 BOM files are scanned as 16-bit code units.
+    /// </summary>
+    public static string DetectLineEnding(ReadOnlySpan<byte> data, string? bomName = null)
+    {
+        var hasCrlf = false;
+        var hasLf = false;
+        var hasCr = false;
+
+        if (bomName is "UTF-16 LE" or "UTF-32 LE")
+        {
+            ScanUtf16Le(data, ref hasCrlf, ref hasLf, ref hasCr);
+        }
+        else if (bomName is "UTF-16 BE" or "UTF-32 BE")
+        {
+            ScanUtf16Be(data, ref hasCrlf, ref hasLf, ref hasCr);
+        }
+        else
+        {
+            ScanSingleByte(data, ref hasCrlf, ref hasLf, ref hasCr);
+        }
+
+        var kinds = (hasCrlf ? 1 : 0) + (hasLf ? 1 : 0) + (hasCr ? 1 : 0);
+        if (kinds == 0)
+        {
+            return Loc.T("LineEndingNone");
+        }
+
+        if (kinds > 1)
+        {
+            return Loc.T("LineEndingMixed");
+        }
+
+        if (hasCrlf)
+        {
+            return "CRLF";
+        }
+
+        if (hasLf)
+        {
+            return "LF";
+        }
+
+        return "CR";
+    }
+
+    private static void ScanSingleByte(
+        ReadOnlySpan<byte> data, ref bool hasCrlf, ref bool hasLf, ref bool hasCr)
+    {
+        for (var i = 0; i < data.Length; i++)
+        {
+            var b = data[i];
+            if (b == 0x0D)
+            {
+                if (i + 1 < data.Length && data[i + 1] == 0x0A)
+                {
+                    hasCrlf = true;
+                    i++;
+                }
+                else
+                {
+                    hasCr = true;
+                }
+            }
+            else if (b == 0x0A)
+            {
+                hasLf = true;
+            }
+        }
+    }
+
+    private static void ScanUtf16Le(
+        ReadOnlySpan<byte> data, ref bool hasCrlf, ref bool hasLf, ref bool hasCr)
+    {
+        for (var i = 0; i + 1 < data.Length; i += 2)
+        {
+            var unit = (char)(data[i] | (data[i + 1] << 8));
+            if (unit == '\r')
+            {
+                if (i + 3 < data.Length)
+                {
+                    var next = (char)(data[i + 2] | (data[i + 3] << 8));
+                    if (next == '\n')
+                    {
+                        hasCrlf = true;
+                        i += 2;
+                        continue;
+                    }
+                }
+
+                hasCr = true;
+            }
+            else if (unit == '\n')
+            {
+                hasLf = true;
+            }
+        }
+    }
+
+    private static void ScanUtf16Be(
+        ReadOnlySpan<byte> data, ref bool hasCrlf, ref bool hasLf, ref bool hasCr)
+    {
+        for (var i = 0; i + 1 < data.Length; i += 2)
+        {
+            var unit = (char)((data[i] << 8) | data[i + 1]);
+            if (unit == '\r')
+            {
+                if (i + 3 < data.Length)
+                {
+                    var next = (char)((data[i + 2] << 8) | data[i + 3]);
+                    if (next == '\n')
+                    {
+                        hasCrlf = true;
+                        i += 2;
+                        continue;
+                    }
+                }
+
+                hasCr = true;
+            }
+            else if (unit == '\n')
+            {
+                hasLf = true;
+            }
         }
     }
 

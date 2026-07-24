@@ -8,6 +8,7 @@ namespace SimpleFileEncodingViewer.Models;
 public sealed class FileTreeNode : INotifyPropertyChanged
 {
     private string _encodingDisplay = "";
+    private string _lineEndingDisplay = "";
     private string _confidenceDisplay = "";
     private string _detail = "";
     private bool _isExpanded = true;
@@ -54,6 +55,12 @@ public sealed class FileTreeNode : INotifyPropertyChanged
     {
         get => _encodingDisplay;
         set => SetField(ref _encodingDisplay, value);
+    }
+
+    public string LineEndingDisplay
+    {
+        get => _lineEndingDisplay;
+        set => SetField(ref _lineEndingDisplay, value);
     }
 
     public string ConfidenceDisplay

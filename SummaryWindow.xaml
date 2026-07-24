@@ -132,7 +132,7 @@
                     </Style>
                 </DataGrid.CellStyle>
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn x:Name="ColEncodingOrFile" Header="Encoding / File" Width="280" MinWidth="180">
+                    <DataGridTemplateColumn x:Name="ColEncodingOrFile" Header="Group / File" Width="280" MinWidth="180">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <DockPanel LastChildFill="True">

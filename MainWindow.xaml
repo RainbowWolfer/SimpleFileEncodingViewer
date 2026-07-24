@@ -194,6 +194,13 @@
 							FontFamily="Consolas"
 							Foreground="#0969DA"
 							Header="Encoding"/>
+						<DataGridTextColumn
+							x:Name="ColLineEnding"
+							Width="90"
+							Binding="{Binding LineEndingDisplay}"
+							FontFamily="Consolas"
+							Foreground="#0550AE"
+							Header="Line Ending"/>
 						<DataGridTextColumn x:Name="ColConfidence" Width="80" Binding="{Binding ConfidenceDisplay}" Header="Confidence"/>
 						<DataGridTextColumn
 							x:Name="ColDetail"

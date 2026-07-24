@@ -111,6 +111,7 @@ public static class DirectoryScanner
                 FullPath = file,
                 IsDirectory = false,
                 EncodingDisplay = result.DisplayName,
+                LineEndingDisplay = result.LineEnding,
                 ConfidenceDisplay = result.Confidence <= 0
                     ? ""
                     : result.HasBom
@@ -129,6 +130,7 @@ public static class DirectoryScanner
             FullPath = source.FullPath,
             IsDirectory = source.IsDirectory,
             EncodingDisplay = source.EncodingDisplay,
+            LineEndingDisplay = source.LineEndingDisplay,
             ConfidenceDisplay = source.ConfidenceDisplay,
             Detail = source.Detail
         };
@@ -151,6 +153,7 @@ public static class DirectoryScanner
         public string FullPath { get; init; } = "";
         public bool IsDirectory { get; init; }
         public string EncodingDisplay { get; set; } = "";
+        public string LineEndingDisplay { get; set; } = "";
         public string ConfidenceDisplay { get; set; } = "";
         public string Detail { get; set; } = "";
         public List<MutableNode> Children { get; } = [];
