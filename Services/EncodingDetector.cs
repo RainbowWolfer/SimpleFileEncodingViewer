@@ -59,7 +59,7 @@ public static class EncodingDetector
 
     private static readonly (byte[] Bom, string Name)[] BomSignatures =
     [
-        ([0xEF, 0xBB, 0xBF], "UTF-8"),
+        ([0xEF, 0xBB, 0xBF], "UTF-8 BOM"),
         ([0xFF, 0xFE, 0x00, 0x00], "UTF-32 LE"),
         ([0x00, 0x00, 0xFE, 0xFF], "UTF-32 BE"),
         ([0xFF, 0xFE], "UTF-16 LE"),
@@ -133,7 +133,7 @@ public static class EncodingDetector
 
             if (IsAscii(buffer))
             {
-                return new EncodingResult("ASCII / UTF-8", "ASCII", 1.0, false, "全部为 ASCII 字节");
+                return new EncodingResult("ASCII", "ASCII", 1.0, false, "全部为 ASCII 字节");
             }
 
             var chineseFallback = TryChineseFallbacks(buffer);
@@ -234,10 +234,12 @@ public static class EncodingDetector
         return key switch
         {
             "utf-8" or "utf8" => "UTF-8",
+            "utf-8-bom" or "utf8bom" => "UTF-8 BOM",
             "utf-16le" or "utf-16" => "UTF-16 LE",
             "utf-16be" => "UTF-16 BE",
             "utf-32le" or "utf-32" => "UTF-32 LE",
             "utf-32be" => "UTF-32 BE",
+            "ascii" or "us-ascii" => "ASCII",
             "gb18030" => "GB18030",
             "gbk" or "cp936" or "windows-936" => "GBK",
             "gb2312" or "euc-cn" or "hz-gb-2312" => "GB2312",
@@ -254,7 +256,7 @@ public static class EncodingDetector
     }
 
     private static bool IsCommonTextEncoding(string display) =>
-        display is "UTF-8" or "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE"
+        display is "UTF-8" or "UTF-8 BOM" or "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE"
             or "GB18030" or "GBK" or "GB2312" or "Big5"
             or "Shift_JIS" or "EUC-JP" or "EUC-KR"
             or "ISO-8859-1" or "Windows-1252" or "ASCII";
