@@ -1,5 +1,8 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using SimpleFileEncodingViewer.Models;
 using SimpleFileEncodingViewer.Services;
@@ -8,11 +11,13 @@ namespace SimpleFileEncodingViewer;
 
 public partial class MainWindow : Window
 {
+    private readonly TreeFlatView _flatView = new();
     private CancellationTokenSource? _cts;
 
     public MainWindow()
     {
         InitializeComponent();
+        FileGrid.ItemsSource = _flatView.Rows;
     }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
@@ -49,9 +54,49 @@ public partial class MainWindow : Window
         _ = ScanAsync(path);
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
+    private void Cancel_Click(object sender, RoutedEventArgs e) => _cts?.Cancel();
+
+    private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();
+
+    private void CollapseAll_Click(object sender, RoutedEventArgs e) => _flatView.CollapseAll();
+
+    private void Expander_Click(object sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
+        if (sender is FrameworkElement { DataContext: FileTreeNode node })
+        {
+            _flatView.Toggle(node);
+            e.Handled = true;
+        }
+    }
+
+    private void FileGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FileGrid.SelectedItem is not FileTreeNode node)
+        {
+            return;
+        }
+
+        if (node.IsDirectory)
+        {
+            _flatView.Toggle(node);
+            return;
+        }
+
+        try
+        {
+            if (File.Exists(node.FullPath))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = node.FullPath,
+                    UseShellExecute = true
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "打开文件失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async Task ScanAsync(string rootPath)
@@ -61,13 +106,13 @@ public partial class MainWindow : Window
         var token = _cts.Token;
 
         SetScanningUi(true);
-        FileTree.ItemsSource = null;
+        _flatView.SetRoot(null);
         EmptyHint.Visibility = Visibility.Collapsed;
         StatusText.Text = "正在扫描…";
 
         var progress = new Progress<(int scanned, string current)>(p =>
         {
-            StatusText.Text = $"已检测 {p.scanned} 个文本文件 — {p.current}";
+            StatusText.Text = $"已检测 {p.scanned} 个文件 — {p.current}";
         });
 
         try
@@ -89,13 +134,13 @@ public partial class MainWindow : Window
                 return;
             }
 
-            FileTree.ItemsSource = new[] { root };
+            _flatView.SetRoot(root);
             var fileCount = CountFiles(root);
             StatusText.Text = fileCount == 0
-                ? "未找到代码/文本文件（已跳过 bin、obj、node_modules、.git 等）。"
-                : $"完成：共 {fileCount} 个文本文件。鼠标悬停可查看检测说明。";
+                ? "未找到可检测文件（已跳过 bin、obj、node_modules、.git 等）。"
+                : $"完成：共 {fileCount} 个文件。双击文件夹展开/折叠，双击文件可打开。";
             EmptyHint.Visibility = fileCount == 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyHint.Text = "未找到代码/文本文件";
+            EmptyHint.Text = "未找到可检测文件";
         }
         catch (OperationCanceledException)
         {

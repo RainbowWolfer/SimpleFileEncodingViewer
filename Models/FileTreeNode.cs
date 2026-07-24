@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows;
 
 namespace SimpleFileEncodingViewer.Models;
 
@@ -9,10 +10,45 @@ public sealed class FileTreeNode : INotifyPropertyChanged
     private string _encodingDisplay = "";
     private string _confidenceDisplay = "";
     private string _detail = "";
+    private bool _isExpanded = true;
+    private int _depth;
 
     public string Name { get; init; } = "";
     public string FullPath { get; init; } = "";
     public bool IsDirectory { get; init; }
+    public FileTreeNode? Parent { get; set; }
+
+    public int Depth
+    {
+        get => _depth;
+        set
+        {
+            if (SetField(ref _depth, value))
+            {
+                OnPropertyChanged(nameof(IndentMargin));
+            }
+        }
+    }
+
+    public Thickness IndentMargin => new(Depth * 16, 0, 0, 0);
+
+    public bool HasChildren => Children.Count > 0;
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (SetField(ref _isExpanded, value))
+            {
+                OnPropertyChanged(nameof(ExpanderGlyph));
+            }
+        }
+    }
+
+    public string ExpanderGlyph =>
+        !HasChildren ? "  " :
+        IsExpanded ? "▼" : "▶";
 
     public string EncodingDisplay
     {
@@ -36,14 +72,24 @@ public sealed class FileTreeNode : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    public void NotifyChildrenChanged()
+    {
+        OnPropertyChanged(nameof(HasChildren));
+        OnPropertyChanged(nameof(ExpanderGlyph));
+    }
+
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
         {
-            return;
+            return false;
         }
 
         field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        OnPropertyChanged(propertyName);
+        return true;
     }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

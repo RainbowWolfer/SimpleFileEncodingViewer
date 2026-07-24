@@ -15,6 +15,8 @@ public static class EncodingDetector
 {
     private const int SampleSize = 64 * 1024;
 
+    private const long SmallFileThresholdBytes = 10 * 1024;
+
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".cs", ".vb", ".fs", ".fsx", ".xaml", ".axaml",
@@ -25,9 +27,9 @@ public static class EncodingDetector
         ".html", ".htm", ".css", ".scss", ".sass", ".less",
         ".xml", ".xsl", ".xsd", ".svg", ".plist",
         ".json", ".jsonc", ".json5", ".yml", ".yaml", ".toml",
-        ".md", ".markdown", ".txt", ".log", ".csv", ".tsv",
+        ".md", ".mdc", ".markdown", ".txt", ".log", ".csv", ".tsv",
         ".sql", ".ps1", ".psm1", ".psd1", ".bat", ".cmd", ".sh",
-        ".ini", ".cfg", ".conf", ".config", ".editorconfig",
+        ".ini", ".cfg", ".conf", ".config", ".editorconfig", ".iss",
         ".gitignore", ".gitattributes", ".dockerignore",
         ".csproj", ".vbproj", ".fsproj", ".sln", ".props", ".targets",
         ".resx", ".DotSettings", ".http", ".graphql", ".proto",
@@ -35,6 +37,24 @@ public static class EncodingDetector
         ".dockerfile", ".env", ".properties", ".gradle", ".cmake",
         ".r", ".lua", ".pl", ".pm", ".dart", ".ex", ".exs", ".erl",
         ".clj", ".cljs", ".edn", ".hs", ".elm", ".zig", ".nim"
+    };
+
+    /// <summary>
+    /// Binary / non-text suffixes that should never be treated as text,
+    /// even when the file is smaller than 10 KB.
+    /// </summary>
+    private static readonly HashSet<string> ExcludedBinaryExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".dll", ".pbd", ".pdb", ".sys", ".drv", ".ocx", ".cpl",
+        ".so", ".dylib", ".a", ".lib", ".o", ".obj", ".bin",
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff", ".svgz",
+        ".mp3", ".mp4", ".avi", ".mkv", ".wav", ".flac", ".mov", ".wmv",
+        ".zip", ".7z", ".rar", ".gz", ".tar", ".bz2", ".xz", ".cab", ".iso",
+        ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+        ".ttf", ".otf", ".woff", ".woff2", ".eot",
+        ".class", ".jar", ".war", ".ear", ".nupkg", ".vsix",
+        ".db", ".sqlite", ".mdb", ".accdb",
+        ".pyd", ".node", ".wasm", ".dat", ".pak", ".cache"
     };
 
     private static readonly (byte[] Bom, string Name)[] BomSignatures =
@@ -49,6 +69,13 @@ public static class EncodingDetector
     public static bool IsLikelyTextFile(string path)
     {
         var name = Path.GetFileName(path);
+        var ext = Path.GetExtension(path);
+
+        if (!string.IsNullOrEmpty(ext) && ExcludedBinaryExtensions.Contains(ext))
+        {
+            return false;
+        }
+
         if (string.Equals(name, "Dockerfile", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(name, "Makefile", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(name, "CMakeLists.txt", StringComparison.OrdinalIgnoreCase) ||
@@ -58,8 +85,21 @@ public static class EncodingDetector
             return true;
         }
 
-        var ext = Path.GetExtension(path);
-        return !string.IsNullOrEmpty(ext) && TextExtensions.Contains(ext);
+        if (!string.IsNullOrEmpty(ext) && TextExtensions.Contains(ext))
+        {
+            return true;
+        }
+
+        // Extensionless or unknown type: include when small enough.
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists && info.Length <= SmallFileThresholdBytes;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static EncodingResult Detect(string filePath)

@@ -5,8 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Simple File Encoding Viewer"
-        Height="640" Width="980"
-        MinHeight="420" MinWidth="720"
+        Height="640" Width="1060"
+        MinHeight="420" MinWidth="800"
         Background="#F4F6F8">
     <Window.Resources>
         <Style x:Key="ToolbarButton" TargetType="Button">
@@ -42,6 +42,24 @@
         <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
             <Setter Property="Background" Value="#4B5563" />
         </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#24292F" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <DockPanel Margin="16">
@@ -50,7 +68,9 @@
                 <Button Content="选择目录" Style="{StaticResource ToolbarButton}" Click="Browse_Click" />
                 <Button x:Name="ScanButton" Content="扫描" Style="{StaticResource SecondaryButton}" Click="Scan_Click" />
                 <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButton}" Click="Cancel_Click"
-                        IsEnabled="False" Margin="0" />
+                        IsEnabled="False" />
+                <Button Content="全部展开" Style="{StaticResource SecondaryButton}" Click="ExpandAll_Click" />
+                <Button Content="全部折叠" Style="{StaticResource SecondaryButton}" Click="CollapseAll_Click" Margin="0" />
             </StackPanel>
             <TextBox x:Name="PathBox"
                      Height="32"
@@ -67,54 +87,112 @@
             </StatusBarItem>
         </StatusBar>
 
-        <Border Background="White" BorderBrush="#D0D7DE" BorderThickness="1" CornerRadius="6" Padding="8">
+        <Border Background="White" BorderBrush="#D0D7DE" BorderThickness="1" CornerRadius="6" Padding="4">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <TextBlock Margin="4,2,4,8" Foreground="#57606A" FontSize="12"
-                           Text="树节点格式：文件名　　编码　　置信度/BOM（悬停查看检测说明）" />
-
-                <TreeView x:Name="FileTree"
-                          Grid.Row="1"
+                <DataGrid x:Name="FileGrid"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserResizeRows="False"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#EEF2F6"
                           BorderThickness="0"
+                          RowHeight="28"
+                          AlternatingRowBackground="#FAFBFC"
                           Background="Transparent"
+                          EnableRowVirtualization="True"
                           VirtualizingPanel.IsVirtualizing="True"
-                          VirtualizingPanel.VirtualizationMode="Recycling">
-                    <TreeView.ItemContainerStyle>
-                        <Style TargetType="TreeViewItem">
-                            <Setter Property="IsExpanded" Value="True" />
-                            <Setter Property="Padding" Value="0,1" />
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          MouseDoubleClick="FileGrid_MouseDoubleClick">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Padding" Value="10,6" />
+                            <Setter Property="Background" Value="#F6F8FA" />
+                            <Setter Property="BorderBrush" Value="#D0D7DE" />
+                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Foreground" Value="#24292F" />
                         </Style>
-                    </TreeView.ItemContainerStyle>
-                    <TreeView.ItemTemplate>
-                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Detail}" MinHeight="22">
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding EncodingDisplay}"
-                                           Margin="16,0,0,0"
-                                           VerticalAlignment="Center"
-                                           FontFamily="Consolas"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0969DA" />
-                                <TextBlock Text="{Binding ConfidenceDisplay}"
-                                           Margin="10,0,0,0"
-                                           VerticalAlignment="Center"
-                                           Foreground="#6E7781" />
-                            </StackPanel>
-                        </HierarchicalDataTemplate>
-                    </TreeView.ItemTemplate>
-                </TreeView>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="DataGridCell">
+                                        <Border Padding="8,0"
+                                                Background="{TemplateBinding Background}"
+                                                SnapsToDevicePixels="True">
+                                            <ContentPresenter VerticalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#DDF4FF" />
+                                    <Setter Property="Foreground" Value="#24292F" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="名称" Width="*" MinWidth="260">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DockPanel LastChildFill="True" ToolTip="{Binding FullPath}">
+                                        <Button DockPanel.Dock="Left"
+                                                Style="{StaticResource LinkButton}"
+                                                Margin="{Binding IndentMargin}"
+                                                Content="{Binding ExpanderGlyph}"
+                                                Width="18"
+                                                Click="Expander_Click"
+                                                ToolTip="展开/折叠" />
+                                        <TextBlock Text="{Binding Name}"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="编码"
+                                            Binding="{Binding EncodingDisplay}"
+                                            Width="140"
+                                            FontFamily="Consolas"
+                                            Foreground="#0969DA" />
+                        <DataGridTextColumn Header="置信度"
+                                            Binding="{Binding ConfidenceDisplay}"
+                                            Width="80" />
+                        <DataGridTextColumn Header="说明"
+                                            Binding="{Binding Detail}"
+                                            Width="2*"
+                                            MinWidth="180" />
+                    </DataGrid.Columns>
+                </DataGrid>
 
                 <TextBlock x:Name="EmptyHint"
-                           Grid.Row="1"
                            Text="尚未加载文件"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            Foreground="#8B949E"
-                           FontSize="14" />
+                           FontSize="14"
+                           IsHitTestVisible="False" />
             </Grid>
         </Border>
     </DockPanel>
