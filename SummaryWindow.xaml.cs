@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using SimpleFileEncodingViewer.Localization;
@@ -56,6 +54,10 @@ public partial class SummaryWindow : Window
         ColEncodingOrFile.Header = Loc.T("ColEncodingOrFile");
         ColCount.Header = Loc.T("ColCount");
         ColPath.Header = Loc.T("ColPath");
+        CtxOpen.Header = Loc.T("CtxOpen");
+        CtxReveal.Header = Loc.T("CtxReveal");
+        CtxCopyPath.Header = Loc.T("CtxCopyPath");
+        CtxCopyName.Header = Loc.T("CtxCopyName");
     }
 
     private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();
@@ -68,6 +70,56 @@ public partial class SummaryWindow : Window
         {
             _flatView.Toggle(node);
             e.Handled = true;
+        }
+    }
+
+    private void SummaryGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (FindRowDataContext(e.OriginalSource as DependencyObject) is FileTreeNode node)
+        {
+            SummaryGrid.SelectedItem = node;
+        }
+    }
+
+    private void SummaryRowContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        var node = SummaryGrid.SelectedItem as FileTreeNode;
+        var hasPath = FileNodeActions.HasUsablePath(node);
+        CtxOpen.IsEnabled = hasPath;
+        CtxReveal.IsEnabled = hasPath;
+        CtxCopyPath.IsEnabled = hasPath;
+        CtxCopyName.IsEnabled = node is not null && !string.IsNullOrEmpty(node.Name);
+    }
+
+    private void CtxOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (SummaryGrid.SelectedItem is FileTreeNode node)
+        {
+            FileNodeActions.Open(node, this);
+        }
+    }
+
+    private void CtxReveal_Click(object sender, RoutedEventArgs e)
+    {
+        if (SummaryGrid.SelectedItem is FileTreeNode node)
+        {
+            FileNodeActions.RevealInExplorer(node, this);
+        }
+    }
+
+    private void CtxCopyPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (SummaryGrid.SelectedItem is FileTreeNode node)
+        {
+            FileNodeActions.CopyPath(node);
+        }
+    }
+
+    private void CtxCopyName_Click(object sender, RoutedEventArgs e)
+    {
+        if (SummaryGrid.SelectedItem is FileTreeNode node)
+        {
+            FileNodeActions.CopyName(node);
         }
     }
 
@@ -84,20 +136,21 @@ public partial class SummaryWindow : Window
             return;
         }
 
-        try
+        FileNodeActions.Open(node, this);
+    }
+
+    private static FileTreeNode? FindRowDataContext(DependencyObject? source)
+    {
+        while (source is not null)
         {
-            if (File.Exists(node.FullPath))
+            if (source is FrameworkElement { DataContext: FileTreeNode node })
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = node.FullPath,
-                    UseShellExecute = true
-                });
+                return node;
             }
+
+            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, Loc.T("MsgOpenFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+
+        return null;
     }
 }

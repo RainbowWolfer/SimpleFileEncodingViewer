@@ -145,11 +145,21 @@
 					HorizontalGridLinesBrush="#EEF2F6"
 					IsReadOnly="True"
 					MouseDoubleClick="FileGrid_MouseDoubleClick"
+					PreviewMouseRightButtonDown="FileGrid_PreviewMouseRightButtonDown"
 					RowHeight="20"
 					SelectionMode="Single"
 					SelectionUnit="FullRow"
 					VirtualizingPanel.IsVirtualizing="True"
 					VirtualizingPanel.VirtualizationMode="Recycling">
+					<DataGrid.ContextMenu>
+						<ContextMenu x:Name="FileRowContextMenu" Opened="FileRowContextMenu_Opened">
+							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="Open"/>
+							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="Open Containing Folder"/>
+							<Separator/>
+							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="Copy Path"/>
+							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="Copy Name"/>
+						</ContextMenu>
+					</DataGrid.ContextMenu>
 					<DataGrid.ColumnHeaderStyle>
 						<Style TargetType="DataGridColumnHeader">
 							<Setter Property="Padding" Value="8,4"/>

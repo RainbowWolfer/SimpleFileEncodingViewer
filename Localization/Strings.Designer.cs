@@ -196,6 +196,42 @@ namespace SimpleFileEncodingViewer.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copy Name.
+        /// </summary>
+        public static string CtxCopyName {
+            get {
+                return ResourceManager.GetString("CtxCopyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Path.
+        /// </summary>
+        public static string CtxCopyPath {
+            get {
+                return ResourceManager.GetString("CtxCopyPath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        public static string CtxOpen {
+            get {
+                return ResourceManager.GetString("CtxOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Containing Folder.
+        /// </summary>
+        public static string CtxReveal {
+            get {
+                return ResourceManager.GetString("CtxReveal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All bytes are ASCII.
         /// </summary>
         public static string DetAscii {
@@ -508,6 +544,24 @@ namespace SimpleFileEncodingViewer.Localization {
         public static string MsgOpenFailed {
             get {
                 return ResourceManager.GetString("MsgOpenFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to open folder.
+        /// </summary>
+        public static string MsgOpenFolderFailed {
+            get {
+                return ResourceManager.GetString("MsgOpenFolderFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The path no longer exists..
+        /// </summary>
+        public static string MsgPathMissing {
+            get {
+                return ResourceManager.GetString("MsgPathMissing", resourceCulture);
             }
         }
         
