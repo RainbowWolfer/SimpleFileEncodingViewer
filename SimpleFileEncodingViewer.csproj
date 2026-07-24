@@ -3,15 +3,44 @@
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net8.0-windows</TargetFramework>
+
+		<LangVersion>12</LangVersion>
+
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<DebugType>embedded</DebugType>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<ApplicationIcon>AppIcon.ico</ApplicationIcon>
+
+
+		<Authors>RainbowWolfer</Authors>
+		<Company>RainbowWolfer</Company>
+		<Copyright>RainbowWolfer</Copyright>
+
+		<Version>1.0.0</Version>
+
+		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>
+
+		<InformationalVersion>$(Version)-$(BuildTime)-$(Configuration)</InformationalVersion>
+
 	</PropertyGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="AppIcon.ico" />
+		<Resource Include="AppIcon.png" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.10" />
 		<PackageReference Include="UTF.Unknown" Version="2.6.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="PolySharp" Version="1.16.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
 	</ItemGroup>
 
 </Project>
