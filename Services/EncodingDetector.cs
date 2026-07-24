@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using SimpleFileEncodingViewer.Localization;
 using UtfUnknown;
 
 namespace SimpleFileEncodingViewer.Services;
@@ -109,7 +110,7 @@ public static class EncodingDetector
             using var stream = File.OpenRead(filePath);
             if (stream.Length == 0)
             {
-                return new EncodingResult("空文件", null, 1.0, false, "文件长度为 0");
+                return new EncodingResult(Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyLen0"));
             }
 
             var length = (int)Math.Min(stream.Length, SampleSize);
@@ -117,7 +118,7 @@ public static class EncodingDetector
             var read = stream.Read(buffer, 0, length);
             if (read == 0)
             {
-                return new EncodingResult("空文件", null, 1.0, false, "无法读取内容");
+                return new EncodingResult(Loc.T("DetEmptyFile"), null, 1.0, false, Loc.T("DetEmptyUnreadable"));
             }
 
             if (read < length)
@@ -128,12 +129,12 @@ public static class EncodingDetector
             var bom = DetectBom(buffer);
             if (bom is not null)
             {
-                return new EncodingResult(bom, bom, 1.0, true, "通过 BOM 确定");
+                return new EncodingResult(bom, bom, 1.0, true, Loc.T("DetByBom"));
             }
 
             if (IsAscii(buffer))
             {
-                return new EncodingResult("ASCII", "ASCII", 1.0, false, "全部为 ASCII 字节");
+                return new EncodingResult("ASCII", "ASCII", 1.0, false, Loc.T("DetAscii"));
             }
 
             var chineseFallback = TryChineseFallbacks(buffer);
@@ -143,7 +144,7 @@ public static class EncodingDetector
             if (best?.EncodingName is null)
             {
                 return chineseFallback
-                    ?? new EncodingResult("未知", null, 0, false, "无法识别编码");
+                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetUnknownDetail"));
             }
 
             var display = NormalizeEncodingName(best.EncodingName, best.Encoding);
@@ -159,18 +160,18 @@ public static class EncodingDetector
                         "UTF-8",
                         confidence,
                         false,
-                        $"启发式检测（置信度 {confidence:P0}）");
+                        Loc.Tf("DetHeuristic", confidence));
                 }
 
                 return chineseFallback
-                    ?? new EncodingResult("未知", null, 0, false, "非合法 UTF-8，且中文回退失败");
+                    ?? new EncodingResult(Loc.T("DetUnknown"), null, 0, false, Loc.T("DetInvalidUtf8"));
             }
 
             // Narrow / normalize Chinese family labels from the detector.
             if (display is "GB18030" or "GBK" or "GB2312")
             {
                 return RefineChineseFamily(buffer, confidence) ?? chineseFallback
-                    ?? new EncodingResult(display, display, confidence, false, $"启发式检测（置信度 {confidence:P0}）");
+                    ?? new EncodingResult(display, display, confidence, false, Loc.Tf("DetHeuristic", confidence));
             }
 
             // Unlikely / weak detections: prefer Chinese match when available.
@@ -183,7 +184,7 @@ public static class EncodingDetector
                 {
                     return chineseFallback with
                     {
-                        Detail = $"{chineseFallback.Detail}（覆盖误判 {display} {confidence:P0}）"
+                        Detail = Loc.Tf("DetOverride", chineseFallback.Detail, display, confidence)
                     };
                 }
             }
@@ -193,11 +194,11 @@ public static class EncodingDetector
                 best.EncodingName,
                 confidence,
                 false,
-                $"启发式检测（置信度 {confidence:P0}）");
+                Loc.Tf("DetHeuristic", confidence));
         }
         catch (Exception ex)
         {
-            return new EncodingResult("读取失败", null, 0, false, ex.Message);
+            return new EncodingResult(Loc.T("DetReadFailed"), null, 0, false, ex.Message);
         }
     }
 
@@ -270,7 +271,7 @@ public static class EncodingDetector
                 "GB18030",
                 Math.Max(confidence, 0.9),
                 false,
-                "含 GB18030 四字节序列");
+                Loc.T("DetGb18030Four"));
         }
 
         var gbk = GetEncodingOrNull("GBK") ?? GetEncodingOrNull(936);
@@ -286,7 +287,7 @@ public static class EncodingDetector
                     "GB2312",
                     Math.Max(confidence, 0.85),
                     false,
-                    "字节落在 GB2312 双字节区（亦兼容 GBK）");
+                    Loc.T("DetGb2312"));
             }
 
             return new EncodingResult(
@@ -294,7 +295,7 @@ public static class EncodingDetector
                 "GBK",
                 Math.Max(confidence, 0.9),
                 false,
-                "兼容 GBK（无 GB18030 四字节序列）");
+                Loc.T("DetGbk"));
         }
 
         return new EncodingResult(
@@ -302,7 +303,7 @@ public static class EncodingDetector
             "GB18030",
             confidence,
             false,
-            $"启发式检测（置信度 {confidence:P0}）");
+            Loc.Tf("DetHeuristic", confidence));
     }
 
     private static EncodingResult? TryChineseFallbacks(byte[] buffer)
@@ -352,7 +353,7 @@ public static class EncodingDetector
                     display,
                     Math.Clamp(0.6 + score / 180.0, 0.6, 0.95),
                     false,
-                    "中文编码回退检测");
+                    Loc.T("DetChineseFallback"));
             }
         }
 

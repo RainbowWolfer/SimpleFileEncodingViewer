@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
+using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 using SimpleFileEncodingViewer.Services;
 
@@ -13,18 +14,65 @@ public partial class MainWindow : Window
 {
     private readonly TreeFlatView _flatView = new();
     private CancellationTokenSource? _cts;
+    private string _statusKey = "StatusReady";
+    private object[] _statusArgs = [];
+    private string _emptyKey = "EmptyNotLoaded";
+    private int _lastFileCount;
 
     public MainWindow()
     {
         InitializeComponent();
         FileGrid.ItemsSource = _flatView.Rows;
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
+        ApplyLanguage();
     }
+
+    private void OnLanguageChanged() => Dispatcher.Invoke(ApplyLanguage);
+
+    private void ApplyLanguage()
+    {
+        Title = Loc.T("AppTitle");
+        BrowseButton.Content = Loc.T("Browse");
+        ScanButton.Content = Loc.T("Scan");
+        CancelButton.Content = Loc.T("Cancel");
+        ExpandAllButton.Content = Loc.T("ExpandAll");
+        CollapseAllButton.Content = Loc.T("CollapseAll");
+        SummaryButton.Content = Loc.T("Summary");
+        ExportButton.Content = Loc.T("Export");
+        LanguageButton.Content = Loc.CurrentLanguage == Loc.Chinese ? "EN" : "中文";
+        PathBox.ToolTip = Loc.T("PathTooltip");
+        ColName.Header = Loc.T("ColName");
+        ColEncoding.Header = Loc.T("ColEncoding");
+        ColConfidence.Header = Loc.T("ColConfidence");
+        ColDetail.Header = Loc.T("ColDetail");
+        RefreshStatusText();
+        EmptyHint.Text = Loc.T(_emptyKey);
+    }
+
+    private void SetStatus(string key, params object[] args)
+    {
+        _statusKey = key;
+        _statusArgs = args;
+        RefreshStatusText();
+    }
+
+    private void RefreshStatusText() =>
+        StatusText.Text = _statusArgs.Length == 0 ? Loc.T(_statusKey) : Loc.Tf(_statusKey, _statusArgs);
+
+    private void SetEmpty(string key)
+    {
+        _emptyKey = key;
+        EmptyHint.Text = Loc.T(key);
+    }
+
+    private void Language_Click(object sender, RoutedEventArgs e) => Loc.ToggleLanguage();
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "选择要扫描的目录"
+            Title = Loc.T("BrowseDialogTitle")
         };
 
         if (dialog.ShowDialog(this) == true)
@@ -39,14 +87,14 @@ public partial class MainWindow : Window
         var path = PathBox.Text.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(path))
         {
-            MessageBox.Show(this, "请先选择或输入一个目录路径。", "提示",
+            MessageBox.Show(this, Loc.T("MsgSelectFolder"), Loc.T("MsgInfo"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (!Directory.Exists(path))
         {
-            MessageBox.Show(this, "目录不存在。", "错误",
+            MessageBox.Show(this, Loc.T("MsgDirMissing"), Loc.T("MsgError"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -64,7 +112,7 @@ public partial class MainWindow : Window
     {
         if (_flatView.Root is null)
         {
-            MessageBox.Show(this, "请先扫描一个目录。", "提示",
+            MessageBox.Show(this, Loc.T("MsgScanFirst"), Loc.T("MsgInfo"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -74,6 +122,42 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.Show();
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (_flatView.Root is null)
+        {
+            MessageBox.Show(this, Loc.T("MsgScanFirst"), Loc.T("MsgInfo"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = Loc.T("ExportDialogTitle"),
+            Filter = Loc.T("ExportFilter"),
+            FileName = Loc.T("ExportDefaultName"),
+            AddExtension = true,
+            DefaultExt = ".xlsx"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            ExcelExportService.Export(dialog.FileName, _flatView.Root);
+            MessageBox.Show(this, Loc.Tf("ExportSuccess", dialog.FileName), Loc.T("MsgInfo"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("ExportFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void Expander_Click(object sender, RoutedEventArgs e)
@@ -111,7 +195,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "打开文件失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.T("MsgOpenFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -124,11 +208,12 @@ public partial class MainWindow : Window
         SetScanningUi(true);
         _flatView.SetRoot(null);
         EmptyHint.Visibility = Visibility.Collapsed;
-        StatusText.Text = "正在扫描…";
+        SetStatus("StatusScanning");
+        _lastFileCount = 0;
 
         var progress = new Progress<(int scanned, string current)>(p =>
         {
-            StatusText.Text = $"已检测 {p.scanned} 个文件 — {p.current}";
+            SetStatus("StatusProgress", p.scanned, p.current);
         });
 
         try
@@ -136,38 +221,44 @@ public partial class MainWindow : Window
             var root = await DirectoryScanner.ScanAsync(rootPath, progress, token).ConfigureAwait(true);
             if (token.IsCancellationRequested)
             {
-                StatusText.Text = "已取消扫描。";
-                EmptyHint.Text = "扫描已取消";
+                SetStatus("StatusCancelled");
+                SetEmpty("EmptyCancelled");
                 EmptyHint.Visibility = Visibility.Visible;
                 return;
             }
 
             if (root is null)
             {
-                StatusText.Text = "目录不存在。";
-                EmptyHint.Text = "目录不存在";
+                SetStatus("StatusDirMissing");
+                SetEmpty("EmptyDirMissing");
                 EmptyHint.Visibility = Visibility.Visible;
                 return;
             }
 
             _flatView.SetRoot(root);
-            var fileCount = CountFiles(root);
-            StatusText.Text = fileCount == 0
-                ? "未找到可检测文件（已跳过 bin、obj、node_modules、.git 等）。"
-                : $"完成：共 {fileCount} 个文件。双击文件夹展开/折叠，双击文件可打开。";
-            EmptyHint.Visibility = fileCount == 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyHint.Text = "未找到可检测文件";
+            _lastFileCount = CountFiles(root);
+            if (_lastFileCount == 0)
+            {
+                SetStatus("StatusNoneFound");
+                SetEmpty("EmptyNoneFound");
+                EmptyHint.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                SetStatus("StatusDone", _lastFileCount);
+                EmptyHint.Visibility = Visibility.Collapsed;
+            }
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "已取消扫描。";
-            EmptyHint.Text = "扫描已取消";
+            SetStatus("StatusCancelled");
+            SetEmpty("EmptyCancelled");
             EmptyHint.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
-            StatusText.Text = "扫描失败。";
-            MessageBox.Show(this, ex.Message, "扫描失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            SetStatus("StatusFailed");
+            MessageBox.Show(this, ex.Message, Loc.T("MsgScanFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -180,6 +271,9 @@ public partial class MainWindow : Window
         ScanButton.IsEnabled = !scanning;
         CancelButton.IsEnabled = scanning;
         PathBox.IsEnabled = !scanning;
+        ExportButton.IsEnabled = !scanning;
+        SummaryButton.IsEnabled = !scanning;
+        LanguageButton.IsEnabled = !scanning;
     }
 
     private static int CountFiles(FileTreeNode node)

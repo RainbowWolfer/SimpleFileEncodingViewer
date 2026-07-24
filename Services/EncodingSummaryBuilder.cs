@@ -1,3 +1,4 @@
+using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 
 namespace SimpleFileEncodingViewer.Services;
@@ -17,11 +18,11 @@ public static class EncodingSummaryBuilder
         var total = ordered.Sum(kv => kv.Value.Count);
         var root = new FileTreeNode
         {
-            Name = "编码统计",
+            Name = Loc.T("SummaryRootName"),
             FullPath = scanRoot.FullPath,
             IsDirectory = true,
-            EncodingDisplay = $"{total} 个文件",
-            Detail = $"来源目录：{scanRoot.FullPath}"
+            EncodingDisplay = Loc.Tf("SummaryTotalFiles", total),
+            Detail = Loc.Tf("SummarySourceDir", scanRoot.FullPath)
         };
 
         foreach (var (encoding, files) in ordered)
@@ -31,8 +32,8 @@ public static class EncodingSummaryBuilder
                 Name = encoding,
                 FullPath = "",
                 IsDirectory = true,
-                EncodingDisplay = $"{files.Count} 个",
-                Detail = $"{encoding}：{files.Count} 个文件",
+                EncodingDisplay = Loc.Tf("SummaryGroupCount", files.Count),
+                Detail = Loc.Tf("SummaryGroupDetail", encoding, files.Count),
                 IsExpanded = false
             };
 
@@ -65,7 +66,7 @@ public static class EncodingSummaryBuilder
         if (!node.IsDirectory)
         {
             var key = string.IsNullOrWhiteSpace(node.EncodingDisplay)
-                ? "未知"
+                ? Loc.T("UnknownEncoding")
                 : node.EncodingDisplay;
 
             if (!filesByEncoding.TryGetValue(key, out var list))

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 using SimpleFileEncodingViewer.Services;
 
@@ -10,19 +11,45 @@ namespace SimpleFileEncodingViewer;
 public partial class SummaryWindow : Window
 {
     private readonly TreeFlatView _flatView = new();
+    private readonly FileTreeNode _scanRoot;
+    private int _groupCount;
+    private int _fileCount;
 
     public SummaryWindow(FileTreeNode scanRoot)
     {
         InitializeComponent();
+        _scanRoot = scanRoot;
+        RebuildTree();
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
+        ApplyLanguage();
+    }
 
-        var summaryRoot = EncodingSummaryBuilder.Build(scanRoot);
+    private void OnLanguageChanged() => Dispatcher.Invoke(() =>
+    {
+        RebuildTree();
+        ApplyLanguage();
+    });
+
+    private void RebuildTree()
+    {
+        var summaryRoot = EncodingSummaryBuilder.Build(_scanRoot);
+        _groupCount = summaryRoot.Children.Count;
+        _fileCount = summaryRoot.Children.Sum(g => g.Children.Count);
         _flatView.SetRoot(summaryRoot);
         SummaryGrid.ItemsSource = _flatView.Rows;
+    }
 
-        var groupCount = summaryRoot.Children.Count;
-        var fileCount = summaryRoot.Children.Sum(g => g.Children.Count);
-        HeaderText.Text = $"按编码汇总 — {groupCount} 种编码，共 {fileCount} 个文件";
-        Title = $"编码统计 — {fileCount} 个文件";
+    private void ApplyLanguage()
+    {
+        Title = Loc.Tf("SummaryTitleWithCount", _fileCount);
+        HeaderText.Text = Loc.Tf("SummaryHeader", _groupCount, _fileCount);
+        StatusText.Text = Loc.T("SummaryStatus");
+        ExpandAllButton.Content = Loc.T("ExpandAll");
+        CollapseAllButton.Content = Loc.T("CollapseAll");
+        ColEncodingOrFile.Header = Loc.T("ColEncodingOrFile");
+        ColCount.Header = Loc.T("ColCount");
+        ColPath.Header = Loc.T("ColPath");
     }
 
     private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();
@@ -64,7 +91,7 @@ public partial class SummaryWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "打开文件失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.T("MsgOpenFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

@@ -1,0 +1,86 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- Main window -->
+    <sys:String x:Key="AppTitle">Simple File Encoding Viewer</sys:String>
+    <sys:String x:Key="Browse">Browse…</sys:String>
+    <sys:String x:Key="Scan">Scan</sys:String>
+    <sys:String x:Key="Cancel">Cancel</sys:String>
+    <sys:String x:Key="ExpandAll">Expand All</sys:String>
+    <sys:String x:Key="CollapseAll">Collapse All</sys:String>
+    <sys:String x:Key="Summary">Summary</sys:String>
+    <sys:String x:Key="Export">Export</sys:String>
+    <sys:String x:Key="Language">Language</sys:String>
+    <sys:String x:Key="PathTooltip">Folder path</sys:String>
+    <sys:String x:Key="ExpandCollapseTooltip">Expand / Collapse</sys:String>
+    <sys:String x:Key="ColName">Name</sys:String>
+    <sys:String x:Key="ColEncoding">Encoding</sys:String>
+    <sys:String x:Key="ColConfidence">Confidence</sys:String>
+    <sys:String x:Key="ColDetail">Detail</sys:String>
+    <sys:String x:Key="EmptyNotLoaded">No files loaded</sys:String>
+    <sys:String x:Key="StatusReady">Select a folder to start scanning.</sys:String>
+    <sys:String x:Key="StatusScanning">Scanning…</sys:String>
+    <sys:String x:Key="StatusProgress">Detected {0} files — {1}</sys:String>
+    <sys:String x:Key="StatusCancelled">Scan cancelled.</sys:String>
+    <sys:String x:Key="StatusDirMissing">Directory does not exist.</sys:String>
+    <sys:String x:Key="StatusNoneFound">No detectable files found (bin, obj, node_modules, .git, etc. are skipped).</sys:String>
+    <sys:String x:Key="StatusDone">Done: {0} files. Double-click folders to expand/collapse; double-click files to open.</sys:String>
+    <sys:String x:Key="StatusFailed">Scan failed.</sys:String>
+    <sys:String x:Key="EmptyCancelled">Scan cancelled</sys:String>
+    <sys:String x:Key="EmptyDirMissing">Directory does not exist</sys:String>
+    <sys:String x:Key="EmptyNoneFound">No detectable files found</sys:String>
+    <sys:String x:Key="MsgSelectFolder">Please select or enter a folder path first.</sys:String>
+    <sys:String x:Key="MsgDirMissing">Directory does not exist.</sys:String>
+    <sys:String x:Key="MsgScanFirst">Please scan a folder first.</sys:String>
+    <sys:String x:Key="MsgInfo">Info</sys:String>
+    <sys:String x:Key="MsgError">Error</sys:String>
+    <sys:String x:Key="MsgOpenFailed">Failed to open file</sys:String>
+    <sys:String x:Key="MsgScanFailed">Scan failed</sys:String>
+    <sys:String x:Key="BrowseDialogTitle">Select a folder to scan</sys:String>
+    <sys:String x:Key="ExportDialogTitle">Export workbook</sys:String>
+    <sys:String x:Key="ExportFilter">Excel Workbook (*.xlsx)|*.xlsx</sys:String>
+    <sys:String x:Key="ExportDefaultName">encoding-report.xlsx</sys:String>
+    <sys:String x:Key="ExportSuccess">Exported successfully:
+{0}</sys:String>
+    <sys:String x:Key="ExportFailed">Export failed</sys:String>
+    <sys:String x:Key="SheetFiles">Files</sys:String>
+    <sys:String x:Key="SheetSummary">Summary</sys:String>
+    <sys:String x:Key="ColLevel">Level</sys:String>
+    <sys:String x:Key="ColType">Type</sys:String>
+    <sys:String x:Key="ColPath">Path</sys:String>
+    <sys:String x:Key="ColCount">Count</sys:String>
+    <sys:String x:Key="TypeFolder">Folder</sys:String>
+    <sys:String x:Key="TypeFile">File</sys:String>
+    <sys:String x:Key="TypeGroup">Encoding</sys:String>
+
+    <!-- Summary window -->
+    <sys:String x:Key="SummaryTitle">Encoding Summary</sys:String>
+    <sys:String x:Key="SummaryTitleWithCount">Encoding Summary — {0} files</sys:String>
+    <sys:String x:Key="SummaryHeader">Encoding summary — {0} encodings, {1} files</sys:String>
+    <sys:String x:Key="SummaryStatus">Double-click an encoding group to expand/collapse; double-click a file to open.</sys:String>
+    <sys:String x:Key="ColEncodingOrFile">Encoding / File</sys:String>
+    <sys:String x:Key="SummaryRootName">Encoding Summary</sys:String>
+    <sys:String x:Key="SummaryTotalFiles">{0} files</sys:String>
+    <sys:String x:Key="SummarySourceDir">Source folder: {0}</sys:String>
+    <sys:String x:Key="SummaryGroupCount">{0}</sys:String>
+    <sys:String x:Key="SummaryGroupDetail">{0}: {1} files</sys:String>
+    <sys:String x:Key="UnknownEncoding">Unknown</sys:String>
+
+    <!-- Detector details -->
+    <sys:String x:Key="DetEmptyFile">Empty file</sys:String>
+    <sys:String x:Key="DetEmptyLen0">File length is 0</sys:String>
+    <sys:String x:Key="DetEmptyUnreadable">Unable to read content</sys:String>
+    <sys:String x:Key="DetByBom">Determined by BOM</sys:String>
+    <sys:String x:Key="DetAscii">All bytes are ASCII</sys:String>
+    <sys:String x:Key="DetHeuristic">Heuristic detection (confidence {0:P0})</sys:String>
+    <sys:String x:Key="DetUnknown">Unknown</sys:String>
+    <sys:String x:Key="DetUnknownDetail">Unable to detect encoding</sys:String>
+    <sys:String x:Key="DetInvalidUtf8">Invalid UTF-8; Chinese fallback failed</sys:String>
+    <sys:String x:Key="DetReadFailed">Read failed</sys:String>
+    <sys:String x:Key="DetOverride">{0} (overrode false {1} {2:P0})</sys:String>
+    <sys:String x:Key="DetGb18030Four">Contains GB18030 4-byte sequences</sys:String>
+    <sys:String x:Key="DetGb2312">Bytes fit GB2312 double-byte range (also compatible with GBK)</sys:String>
+    <sys:String x:Key="DetGbk">Compatible with GBK (no GB18030 4-byte sequences)</sys:String>
+    <sys:String x:Key="DetChineseFallback">Chinese encoding fallback</sys:String>
+    <sys:String x:Key="DetNoAccess">Access denied</sys:String>
+</ResourceDictionary>

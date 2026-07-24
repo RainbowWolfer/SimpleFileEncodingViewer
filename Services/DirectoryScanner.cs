@@ -1,4 +1,5 @@
 using System.IO;
+using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 
 namespace SimpleFileEncodingViewer.Services;
@@ -57,7 +58,7 @@ public static class DirectoryScanner
         }
         catch (UnauthorizedAccessException)
         {
-            node.Detail = "无访问权限";
+            node.Detail = Loc.T("DetNoAccess");
             return;
         }
         catch (IOException ex)
