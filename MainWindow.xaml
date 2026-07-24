@@ -2,6 +2,7 @@
 	x:Class="SimpleFileEncodingViewer.MainWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:c="clr-namespace:SimpleFileEncodingViewer.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	Title="Simple File Encoding Viewer"
@@ -69,22 +70,43 @@
 	<DockPanel Margin="16">
 		<DockPanel Margin="0,0,0,12" DockPanel.Dock="Top" LastChildFill="True">
 			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-				<Button x:Name="BrowseButton" Style="{StaticResource ToolbarButton}" Click="Browse_Click" Content="Browse…"/>
-				<Button x:Name="ScanButton" Style="{StaticResource SecondaryButton}" Click="Scan_Click" Content="Scan"/>
+				<Button x:Name="BrowseButton"
+					Style="{StaticResource ToolbarButton}"
+					Click="Browse_Click"
+					Content="Browse…"/>
+				<Button x:Name="ScanButton"
+					Style="{StaticResource SecondaryButton}"
+					Click="Scan_Click"
+					Content="Scan"/>
 				<Button x:Name="CancelButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Cancel_Click"
 					Content="Cancel"
 					IsEnabled="False"/>
-				<Button x:Name="ExpandAllButton" Style="{StaticResource SecondaryButton}" Click="ExpandAll_Click" Content="Expand All"/>
-				<Button x:Name="CollapseAllButton" Style="{StaticResource SecondaryButton}" Click="CollapseAll_Click" Content="Collapse All"/>
-				<Button x:Name="SummaryButton" Style="{StaticResource ToolbarButton}" Click="Summary_Click" Content="Summary"/>
-				<Button x:Name="ExportButton" Style="{StaticResource ToolbarButton}" Click="Export_Click" Content="Export"/>
-				<Button x:Name="LanguageButton"
+				<Button x:Name="ExpandAllButton"
 					Style="{StaticResource SecondaryButton}"
+					Click="ExpandAll_Click"
+					Content="Expand All"/>
+				<Button x:Name="CollapseAllButton"
+					Style="{StaticResource SecondaryButton}"
+					Click="CollapseAll_Click"
+					Content="Collapse All"/>
+				<Button x:Name="SummaryButton"
+					Style="{StaticResource ToolbarButton}"
+					Click="Summary_Click"
+					Content="Summary"/>
+				<Button x:Name="ExportButton"
+					Style="{StaticResource ToolbarButton}"
+					Click="Export_Click"
+					Content="Export"/>
+				<ComboBox x:Name="LanguageCombo"
+					Width="110"
+					Height="32"
 					Margin="0"
-					Click="Language_Click"
-					Content="中文"
+					Padding="8,4"
+					VerticalContentAlignment="Center"
+					FontSize="13"
+					SelectionChanged="LanguageCombo_SelectionChanged"
 					ToolTip="Language / 语言"/>
 			</StackPanel>
 			<TextBox x:Name="PathBox"
@@ -102,8 +124,8 @@
 			</StatusBarItem>
 		</StatusBar>
 
-		<Border
-			Padding="4"
+		<c:ClippingBorder
+			Padding="0"
 			BorderThickness="1"
 			BorderBrush="#D0D7DE"
 			Background="White"
@@ -123,7 +145,7 @@
 					HorizontalGridLinesBrush="#EEF2F6"
 					IsReadOnly="True"
 					MouseDoubleClick="FileGrid_MouseDoubleClick"
-					RowHeight="22"
+					RowHeight="20"
 					SelectionMode="Single"
 					SelectionUnit="FullRow"
 					VirtualizingPanel.IsVirtualizing="True"
@@ -161,7 +183,10 @@
 						</Style>
 					</DataGrid.CellStyle>
 					<DataGrid.Columns>
-						<DataGridTemplateColumn x:Name="ColName" Width="*" MinWidth="260" Header="Name">
+						<DataGridTemplateColumn x:Name="ColName"
+							Width="*"
+							MinWidth="300"
+							Header="Name">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
 									<DockPanel LastChildFill="True" ToolTip="{Binding FullPath}">
@@ -187,23 +212,23 @@
 								</DataTemplate>
 							</DataGridTemplateColumn.CellTemplate>
 						</DataGridTemplateColumn>
-						<DataGridTextColumn
-							x:Name="ColEncoding"
+						<DataGridTextColumn x:Name="ColEncoding"
 							Width="140"
 							Binding="{Binding EncodingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0969DA"
 							Header="Encoding"/>
-						<DataGridTextColumn
-							x:Name="ColLineEnding"
-							Width="90"
+						<DataGridTextColumn x:Name="ColLineEnding"
+							Width="100"
 							Binding="{Binding LineEndingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0550AE"
 							Header="Line Ending"/>
-						<DataGridTextColumn x:Name="ColConfidence" Width="80" Binding="{Binding ConfidenceDisplay}" Header="Confidence"/>
-						<DataGridTextColumn
-							x:Name="ColDetail"
+						<DataGridTextColumn x:Name="ColConfidence"
+							Width="90"
+							Binding="{Binding ConfidenceDisplay}"
+							Header="Confidence"/>
+						<DataGridTextColumn x:Name="ColDetail"
 							Width="2*"
 							MinWidth="180"
 							Binding="{Binding Detail}"
@@ -219,6 +244,6 @@
 					IsHitTestVisible="False"
 					Text="No files loaded"/>
 			</Grid>
-		</Border>
+		</c:ClippingBorder>
 	</DockPanel>
 </Window>

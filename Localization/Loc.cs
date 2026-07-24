@@ -11,7 +11,21 @@ public static class Loc
     public const string English = "en";
     public const string Chinese = "zh-Hans";
 
+    /// <summary>
+    /// Supported UI languages. Add new entries here when satellite resources are ready.
+    /// NativeName is shown in the language ComboBox (always in that language's own script).
+    /// </summary>
+    public static IReadOnlyList<LanguageOption> SupportedLanguages { get; } =
+    [
+        new(English, "English"),
+        new(Chinese, "中文"),
+    ];
+
     public static string CurrentLanguage { get; private set; } = English;
+
+    public static LanguageOption CurrentOption =>
+        SupportedLanguages.FirstOrDefault(l => l.Code == CurrentLanguage)
+        ?? SupportedLanguages[0];
 
     public static event Action? LanguageChanged;
 
@@ -39,9 +53,6 @@ public static class Loc
         LanguageChanged?.Invoke();
     }
 
-    public static void ToggleLanguage() =>
-        SetLanguage(CurrentLanguage == Chinese ? English : Chinese);
-
     public static string T(string key) =>
         Strings.ResourceManager.GetString(key, Strings.Culture) ?? key;
 
@@ -60,13 +71,38 @@ public static class Loc
 
     private static string Normalize(string language)
     {
-        if (language.Equals(Chinese, StringComparison.OrdinalIgnoreCase) ||
-            language.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
+        if (string.IsNullOrWhiteSpace(language))
+        {
+            return English;
+        }
+
+        // Exact match against known codes first.
+        foreach (var option in SupportedLanguages)
+        {
+            if (language.Equals(option.Code, StringComparison.OrdinalIgnoreCase))
+            {
+                return option.Code;
+            }
+        }
+
+        // Common aliases / prefixes.
+        if (language.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
             language.StartsWith("zh-", StringComparison.OrdinalIgnoreCase))
         {
             return Chinese;
         }
 
+        if (language.Equals("en", StringComparison.OrdinalIgnoreCase) ||
+            language.StartsWith("en-", StringComparison.OrdinalIgnoreCase))
+        {
+            return English;
+        }
+
         return English;
     }
+}
+
+public sealed record LanguageOption(string Code, string NativeName)
+{
+    public override string ToString() => NativeName;
 }

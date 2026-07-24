@@ -18,14 +18,25 @@ public partial class MainWindow : Window
     private object[] _statusArgs = [];
     private string _emptyKey = "EmptyNotLoaded";
     private int _lastFileCount;
+    private bool _suppressLanguageComboEvent;
 
     public MainWindow()
     {
         InitializeComponent();
         FileGrid.ItemsSource = _flatView.Rows;
+        InitLanguageCombo();
         Loc.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
         ApplyLanguage();
+    }
+
+    private void InitLanguageCombo()
+    {
+        _suppressLanguageComboEvent = true;
+        LanguageCombo.ItemsSource = Loc.SupportedLanguages;
+        LanguageCombo.DisplayMemberPath = nameof(LanguageOption.NativeName);
+        LanguageCombo.SelectedItem = Loc.CurrentOption;
+        _suppressLanguageComboEvent = false;
     }
 
     private void OnLanguageChanged() => Dispatcher.Invoke(ApplyLanguage);
@@ -40,7 +51,8 @@ public partial class MainWindow : Window
         CollapseAllButton.Content = Loc.T("CollapseAll");
         SummaryButton.Content = Loc.T("Summary");
         ExportButton.Content = Loc.T("Export");
-        LanguageButton.Content = Loc.CurrentLanguage == Loc.Chinese ? "EN" : "中文";
+        LanguageCombo.ToolTip = Loc.T("Language");
+        SyncLanguageComboSelection();
         PathBox.ToolTip = Loc.T("PathTooltip");
         ColName.Header = Loc.T("ColName");
         ColEncoding.Header = Loc.T("ColEncoding");
@@ -49,6 +61,18 @@ public partial class MainWindow : Window
         ColDetail.Header = Loc.T("ColDetail");
         RefreshStatusText();
         EmptyHint.Text = Loc.T(_emptyKey);
+    }
+
+    private void SyncLanguageComboSelection()
+    {
+        if (Equals(LanguageCombo.SelectedItem, Loc.CurrentOption))
+        {
+            return;
+        }
+
+        _suppressLanguageComboEvent = true;
+        LanguageCombo.SelectedItem = Loc.CurrentOption;
+        _suppressLanguageComboEvent = false;
     }
 
     private void SetStatus(string key, params object[] args)
@@ -67,7 +91,18 @@ public partial class MainWindow : Window
         EmptyHint.Text = Loc.T(key);
     }
 
-    private void Language_Click(object sender, RoutedEventArgs e) => Loc.ToggleLanguage();
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLanguageComboEvent)
+        {
+            return;
+        }
+
+        if (LanguageCombo.SelectedItem is LanguageOption option)
+        {
+            Loc.SetLanguage(option.Code);
+        }
+    }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
@@ -274,7 +309,7 @@ public partial class MainWindow : Window
         PathBox.IsEnabled = !scanning;
         ExportButton.IsEnabled = !scanning;
         SummaryButton.IsEnabled = !scanning;
-        LanguageButton.IsEnabled = !scanning;
+        LanguageCombo.IsEnabled = !scanning;
     }
 
     private static int CountFiles(FileTreeNode node)
