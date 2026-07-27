@@ -10,22 +10,22 @@ public static class ExcelExportService
     {
         using var workbook = new XLWorkbook();
 
-        WriteFilesSheet(workbook.Worksheets.Add(SanitizeSheetName(Loc.T("SheetFiles"))), scanRoot);
-        WriteSummarySheet(workbook.Worksheets.Add(SanitizeSheetName(Loc.T("SheetSummary"))), scanRoot);
+        WriteFilesSheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetFiles)), scanRoot);
+        WriteSummarySheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetSummary)), scanRoot);
 
         workbook.SaveAs(filePath);
     }
 
     private static void WriteFilesSheet(IXLWorksheet sheet, FileTreeNode root)
     {
-        sheet.Cell(1, 1).Value = Loc.T("ColLevel");
-        sheet.Cell(1, 2).Value = Loc.T("ColType");
-        sheet.Cell(1, 3).Value = Loc.T("ColName");
-        sheet.Cell(1, 4).Value = Loc.T("ColEncoding");
-        sheet.Cell(1, 5).Value = Loc.T("ColLineEnding");
-        sheet.Cell(1, 6).Value = Loc.T("ColConfidence");
-        sheet.Cell(1, 7).Value = Loc.T("ColPath");
-        sheet.Cell(1, 8).Value = Loc.T("ColDetail");
+        sheet.Cell(1, 1).Value = Strings.ColLevel;
+        sheet.Cell(1, 2).Value = Strings.ColType;
+        sheet.Cell(1, 3).Value = Strings.ColName;
+        sheet.Cell(1, 4).Value = Strings.ColEncoding;
+        sheet.Cell(1, 5).Value = Strings.ColLineEnding;
+        sheet.Cell(1, 6).Value = Strings.ColConfidence;
+        sheet.Cell(1, 7).Value = Strings.ColPath;
+        sheet.Cell(1, 8).Value = Strings.ColDetail;
         StyleHeader(sheet.Range(1, 1, 1, 8));
 
         var row = 2;
@@ -38,7 +38,7 @@ public static class ExcelExportService
     private static void WriteFileRows(IXLWorksheet sheet, FileTreeNode node, int depth, ref int row)
     {
         sheet.Cell(row, 1).Value = depth;
-        sheet.Cell(row, 2).Value = node.IsDirectory ? Loc.T("TypeFolder") : Loc.T("TypeFile");
+        sheet.Cell(row, 2).Value = node.IsDirectory ? Strings.TypeFolder : Strings.TypeFile;
         sheet.Cell(row, 3).Value = new string(' ', depth * 2) + node.Name;
         sheet.Cell(row, 4).Value = node.EncodingDisplay;
         sheet.Cell(row, 5).Value = node.LineEndingDisplay;
@@ -55,14 +55,14 @@ public static class ExcelExportService
 
     private static void WriteSummarySheet(IXLWorksheet sheet, FileTreeNode scanRoot)
     {
-        sheet.Cell(1, 1).Value = Loc.T("ColType");
-        sheet.Cell(1, 2).Value = Loc.T("ColEncodingOrFile");
-        sheet.Cell(1, 3).Value = Loc.T("ColCount");
-        sheet.Cell(1, 4).Value = Loc.T("ColName");
-        sheet.Cell(1, 5).Value = Loc.T("ColPath");
-        sheet.Cell(1, 6).Value = Loc.T("ColLineEnding");
-        sheet.Cell(1, 7).Value = Loc.T("ColConfidence");
-        sheet.Cell(1, 8).Value = Loc.T("ColDetail");
+        sheet.Cell(1, 1).Value = Strings.ColType;
+        sheet.Cell(1, 2).Value = Strings.ColEncodingOrFile;
+        sheet.Cell(1, 3).Value = Strings.ColCount;
+        sheet.Cell(1, 4).Value = Strings.ColName;
+        sheet.Cell(1, 5).Value = Strings.ColPath;
+        sheet.Cell(1, 6).Value = Strings.ColLineEnding;
+        sheet.Cell(1, 7).Value = Strings.ColConfidence;
+        sheet.Cell(1, 8).Value = Strings.ColDetail;
         StyleHeader(sheet.Range(1, 1, 1, 8));
 
         var summary = EncodingSummaryBuilder.Build(scanRoot);

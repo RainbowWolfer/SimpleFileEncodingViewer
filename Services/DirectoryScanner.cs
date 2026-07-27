@@ -58,7 +58,7 @@ public static class DirectoryScanner
         }
         catch (UnauthorizedAccessException)
         {
-            node.Detail = Loc.T("DetNoAccess");
+            node.Detail = Strings.DetNoAccess;
             return;
         }
         catch (IOException ex)

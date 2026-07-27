@@ -21,13 +21,13 @@ public partial class SummaryWindow : Window
         RebuildTree();
         Loc.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
-        ApplyLanguage();
+        RefreshDynamicText();
     }
 
     private void OnLanguageChanged() => Dispatcher.Invoke(() =>
     {
         RebuildTree();
-        ApplyLanguage();
+        RefreshDynamicText();
     });
 
     private void RebuildTree()
@@ -44,20 +44,14 @@ public partial class SummaryWindow : Window
         SummaryGrid.ItemsSource = _flatView.Rows;
     }
 
-    private void ApplyLanguage()
+    private void RefreshDynamicText()
     {
-        Title = Loc.Tf("SummaryTitleWithCount", _fileCount);
-        HeaderText.Text = Loc.Tf("SummaryHeader", _encodingGroupCount, _lineEndingGroupCount, _fileCount);
-        StatusText.Text = Loc.T("SummaryStatus");
-        ExpandAllButton.Content = Loc.T("ExpandAll");
-        CollapseAllButton.Content = Loc.T("CollapseAll");
-        ColEncodingOrFile.Header = Loc.T("ColEncodingOrFile");
-        ColCount.Header = Loc.T("ColCount");
-        ColPath.Header = Loc.T("ColPath");
-        CtxOpen.Header = Loc.T("CtxOpen");
-        CtxReveal.Header = Loc.T("CtxReveal");
-        CtxCopyPath.Header = Loc.T("CtxCopyPath");
-        CtxCopyName.Header = Loc.T("CtxCopyName");
+        Title = Loc.Format(Strings.SummaryTitleWithCount, _fileCount);
+        HeaderText.Text = Loc.Format(
+            Strings.SummaryHeader,
+            _encodingGroupCount,
+            _lineEndingGroupCount,
+            _fileCount);
     }
 
     private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();

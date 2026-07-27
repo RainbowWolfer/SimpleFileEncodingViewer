@@ -17,24 +17,24 @@ public static class EncodingSummaryBuilder
         var total = encodingOrdered.Sum(kv => kv.Value.Count);
         var root = new FileTreeNode
         {
-            Name = Loc.T("SummaryRootName"),
+            Name = Strings.SummaryRootName,
             FullPath = scanRoot.FullPath,
             IsDirectory = true,
-            EncodingDisplay = Loc.Tf("SummaryTotalFiles", total),
-            Detail = Loc.Tf("SummarySourceDir", scanRoot.FullPath)
+            EncodingDisplay = Loc.Format(Strings.SummaryTotalFiles, total),
+            Detail = Loc.Format(Strings.SummarySourceDir, scanRoot.FullPath)
         };
 
         root.Children.Add(BuildSection(
-            Loc.T("SummarySectionEncoding"),
-            Loc.Tf("SummarySectionEncodingDetail", encodingOrdered.Count, total),
+            Strings.SummarySectionEncoding,
+            Loc.Format(Strings.SummarySectionEncodingDetail, encodingOrdered.Count, total),
             encodingOrdered,
-            Loc.T("UnknownEncoding")));
+            Strings.UnknownEncoding));
 
         root.Children.Add(BuildSection(
-            Loc.T("SummarySectionLineEnding"),
-            Loc.Tf("SummarySectionLineEndingDetail", lineEndingOrdered.Count, total),
+            Strings.SummarySectionLineEnding,
+            Loc.Format(Strings.SummarySectionLineEndingDetail, lineEndingOrdered.Count, total),
             lineEndingOrdered,
-            Loc.T("UnknownLineEnding")));
+            Strings.UnknownLineEnding));
 
         root.NotifyChildrenChanged();
         root.IsExpanded = true;
@@ -53,7 +53,7 @@ public static class EncodingSummaryBuilder
             Name = sectionName,
             FullPath = "",
             IsDirectory = true,
-            EncodingDisplay = Loc.Tf("SummaryGroupCount", total),
+            EncodingDisplay = Loc.Format(Strings.SummaryGroupCount, total),
             Detail = sectionDetail,
             IsExpanded = true
         };
@@ -66,8 +66,8 @@ public static class EncodingSummaryBuilder
                 Name = label,
                 FullPath = "",
                 IsDirectory = true,
-                EncodingDisplay = Loc.Tf("SummaryGroupCount", files.Count),
-                Detail = Loc.Tf("SummaryGroupDetail", label, files.Count),
+                EncodingDisplay = Loc.Format(Strings.SummaryGroupCount, files.Count),
+                Detail = Loc.Format(Strings.SummaryGroupDetail, label, files.Count),
                 IsExpanded = false
             };
 
@@ -156,8 +156,8 @@ public static class EncodingSummaryBuilder
     {
         if (!node.IsDirectory)
         {
-            Add(filesByEncoding, node.EncodingDisplay, Loc.T("UnknownEncoding"), node);
-            Add(filesByLineEnding, node.LineEndingDisplay, Loc.T("UnknownLineEnding"), node);
+            Add(filesByEncoding, node.EncodingDisplay, Strings.UnknownEncoding, node);
+            Add(filesByLineEnding, node.LineEndingDisplay, Strings.UnknownLineEnding, node);
             return;
         }
 

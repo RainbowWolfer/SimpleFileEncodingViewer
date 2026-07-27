@@ -4,8 +4,9 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:SimpleFileEncodingViewer.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:SimpleFileEncodingViewer.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	Title="Simple File Encoding Viewer"
+	Title="{loc:Loc AppTitle}"
 	Width="1120"
 	Height="640"
 	MinWidth="860"
@@ -74,50 +75,50 @@
 				<Button x:Name="BrowseButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Browse_Click"
-					Content="Browse…"/>
+					Content="{loc:Loc Browse}"/>
 				<Button x:Name="ScanButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Scan_Click"
-					Content="Scan"/>
+					Content="{loc:Loc Scan}"/>
 				<Button x:Name="CancelButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Cancel_Click"
-					Content="Cancel"
+					Content="{loc:Loc Cancel}"
 					IsEnabled="False"/>
 				<Button x:Name="ExpandAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="ExpandAll_Click"
-					Content="Expand All"/>
+					Content="{loc:Loc ExpandAll}"/>
 				<Button x:Name="CollapseAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="CollapseAll_Click"
-					Content="Collapse All"/>
+					Content="{loc:Loc CollapseAll}"/>
 				<Button x:Name="SummaryButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Summary_Click"
-					Content="Summary"/>
+					Content="{loc:Loc Summary}"/>
 				<Button x:Name="ExportButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Export_Click"
-					Content="Export"/>
+					Content="{loc:Loc Export}"/>
 				<ComboBox x:Name="LanguageCombo"
 					Style="{StaticResource RoundedComboBox}"
 					Width="110"
 					Height="32"
 					Margin="0"
 					SelectionChanged="LanguageCombo_SelectionChanged"
-					ToolTip="Language / 语言"/>
+					ToolTip="{loc:Loc Language}"/>
 			</StackPanel>
 			<TextBox x:Name="PathBox"
 				Style="{StaticResource RoundedTextBox}"
 				Height="32"
 				Margin="0,0,12,0"
-				ToolTip="Folder path"/>
+				ToolTip="{loc:Loc PathTooltip}"/>
 		</DockPanel>
 
 		<StatusBar Margin="0,10,0,0" Background="Transparent" DockPanel.Dock="Bottom">
 			<StatusBarItem>
-				<TextBlock x:Name="StatusText" Foreground="#4B5563" Text="Select a folder to start scanning."/>
+				<TextBlock x:Name="StatusText" Foreground="#4B5563"/>
 			</StatusBarItem>
 		</StatusBar>
 
@@ -150,11 +151,11 @@
 					VirtualizingPanel.VirtualizationMode="Recycling">
 					<DataGrid.ContextMenu>
 						<ContextMenu x:Name="FileRowContextMenu" Opened="FileRowContextMenu_Opened">
-							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="Open"/>
-							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="Open Containing Folder"/>
+							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="{loc:Loc CtxOpen}"/>
+							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="{loc:Loc CtxReveal}"/>
 							<Separator/>
-							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="Copy Path"/>
-							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="Copy Name"/>
+							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="{loc:Loc CtxCopyPath}"/>
+							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="{loc:Loc CtxCopyName}"/>
 						</ContextMenu>
 					</DataGrid.ContextMenu>
 					<DataGrid.ColumnHeaderStyle>
@@ -193,7 +194,7 @@
 						<DataGridTemplateColumn x:Name="ColName"
 							Width="*"
 							MinWidth="300"
-							Header="Name">
+							Header="{loc:Loc ColName}">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
 									<DockPanel LastChildFill="True" ToolTip="{Binding FullPath}">
@@ -224,22 +225,22 @@
 							Binding="{Binding EncodingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0969DA"
-							Header="Encoding"/>
+							Header="{loc:Loc ColEncoding}"/>
 						<DataGridTextColumn x:Name="ColLineEnding"
 							Width="100"
 							Binding="{Binding LineEndingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0550AE"
-							Header="Line Ending"/>
+							Header="{loc:Loc ColLineEnding}"/>
 						<DataGridTextColumn x:Name="ColConfidence"
 							Width="90"
 							Binding="{Binding ConfidenceDisplay}"
-							Header="Confidence"/>
+							Header="{loc:Loc ColConfidence}"/>
 						<DataGridTextColumn x:Name="ColDetail"
 							Width="2*"
 							MinWidth="180"
 							Binding="{Binding Detail}"
-							Header="Detail"/>
+							Header="{loc:Loc ColDetail}"/>
 					</DataGrid.Columns>
 				</DataGrid>
 
@@ -248,8 +249,7 @@
 					VerticalAlignment="Center"
 					FontSize="14"
 					Foreground="#8B949E"
-					IsHitTestVisible="False"
-					Text="No files loaded"/>
+					IsHitTestVisible="False"/>
 			</Grid>
 		</c:ClippingBorder>
 	</DockPanel>

@@ -50,15 +50,15 @@ public static class Loc
         Strings.Culture = culture;
 
         CurrentLanguage = language;
+        LocBinder.Instance.NotifyLanguageChanged();
         LanguageChanged?.Invoke();
     }
 
-    public static string T(string key) =>
-        Strings.ResourceManager.GetString(key, Strings.Culture) ?? key;
-
-    public static string Tf(string key, params object[] args)
+    /// <summary>
+    /// Formats a strongly-typed resource string with the current culture.
+    /// </summary>
+    public static string Format(string format, params object[] args)
     {
-        var format = T(key);
         try
         {
             return string.Format(CultureInfo.CurrentCulture, format, args);
@@ -76,7 +76,6 @@ public static class Loc
             return English;
         }
 
-        // Exact match against known codes first.
         foreach (var option in SupportedLanguages)
         {
             if (language.Equals(option.Code, StringComparison.OrdinalIgnoreCase))
@@ -85,7 +84,6 @@ public static class Loc
             }
         }
 
-        // Common aliases / prefixes.
         if (language.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
             language.StartsWith("zh-", StringComparison.OrdinalIgnoreCase))
         {

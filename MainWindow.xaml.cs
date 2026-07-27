@@ -13,9 +13,8 @@ public partial class MainWindow : Window
 {
     private readonly TreeFlatView _flatView = new();
     private CancellationTokenSource? _cts;
-    private string _statusKey = "StatusReady";
-    private object[] _statusArgs = [];
-    private string _emptyKey = "EmptyNotLoaded";
+    private Func<string> _statusText = () => Strings.StatusReady;
+    private Func<string> _emptyText = () => Strings.EmptyNotLoaded;
     private int _lastFileCount;
     private bool _suppressLanguageComboEvent;
 
@@ -26,7 +25,7 @@ public partial class MainWindow : Window
         InitLanguageCombo();
         Loc.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
-        ApplyLanguage();
+        RefreshDynamicText();
     }
 
     private void InitLanguageCombo()
@@ -38,33 +37,11 @@ public partial class MainWindow : Window
         _suppressLanguageComboEvent = false;
     }
 
-    private void OnLanguageChanged() => Dispatcher.Invoke(ApplyLanguage);
-
-    private void ApplyLanguage()
+    private void OnLanguageChanged() => Dispatcher.Invoke(() =>
     {
-        Title = Loc.T("AppTitle");
-        BrowseButton.Content = Loc.T("Browse");
-        ScanButton.Content = Loc.T("Scan");
-        CancelButton.Content = Loc.T("Cancel");
-        ExpandAllButton.Content = Loc.T("ExpandAll");
-        CollapseAllButton.Content = Loc.T("CollapseAll");
-        SummaryButton.Content = Loc.T("Summary");
-        ExportButton.Content = Loc.T("Export");
-        LanguageCombo.ToolTip = Loc.T("Language");
         SyncLanguageComboSelection();
-        PathBox.ToolTip = Loc.T("PathTooltip");
-        ColName.Header = Loc.T("ColName");
-        ColEncoding.Header = Loc.T("ColEncoding");
-        ColLineEnding.Header = Loc.T("ColLineEnding");
-        ColConfidence.Header = Loc.T("ColConfidence");
-        ColDetail.Header = Loc.T("ColDetail");
-        CtxOpen.Header = Loc.T("CtxOpen");
-        CtxReveal.Header = Loc.T("CtxReveal");
-        CtxCopyPath.Header = Loc.T("CtxCopyPath");
-        CtxCopyName.Header = Loc.T("CtxCopyName");
-        RefreshStatusText();
-        EmptyHint.Text = Loc.T(_emptyKey);
-    }
+        RefreshDynamicText();
+    });
 
     private void SyncLanguageComboSelection()
     {
@@ -78,20 +55,22 @@ public partial class MainWindow : Window
         _suppressLanguageComboEvent = false;
     }
 
-    private void SetStatus(string key, params object[] args)
+    private void SetStatus(Func<string> text)
     {
-        _statusKey = key;
-        _statusArgs = args;
-        RefreshStatusText();
+        _statusText = text;
+        StatusText.Text = text();
     }
 
-    private void RefreshStatusText() =>
-        StatusText.Text = _statusArgs.Length == 0 ? Loc.T(_statusKey) : Loc.Tf(_statusKey, _statusArgs);
-
-    private void SetEmpty(string key)
+    private void SetEmpty(Func<string> text)
     {
-        _emptyKey = key;
-        EmptyHint.Text = Loc.T(key);
+        _emptyText = text;
+        EmptyHint.Text = text();
+    }
+
+    private void RefreshDynamicText()
+    {
+        StatusText.Text = _statusText();
+        EmptyHint.Text = _emptyText();
     }
 
     private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -111,7 +90,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = Loc.T("BrowseDialogTitle")
+            Title = Strings.BrowseDialogTitle
         };
 
         if (dialog.ShowDialog(this) == true)
@@ -126,14 +105,14 @@ public partial class MainWindow : Window
         var path = PathBox.Text.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(path))
         {
-            MessageBox.Show(this, Loc.T("MsgSelectFolder"), Loc.T("MsgInfo"),
+            MessageBox.Show(this, Strings.MsgSelectFolder, Strings.MsgInfo,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (!Directory.Exists(path))
         {
-            MessageBox.Show(this, Loc.T("MsgDirMissing"), Loc.T("MsgError"),
+            MessageBox.Show(this, Strings.MsgDirMissing, Strings.MsgError,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -151,7 +130,7 @@ public partial class MainWindow : Window
     {
         if (_flatView.Root is null)
         {
-            MessageBox.Show(this, Loc.T("MsgScanFirst"), Loc.T("MsgInfo"),
+            MessageBox.Show(this, Strings.MsgScanFirst, Strings.MsgInfo,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -167,16 +146,16 @@ public partial class MainWindow : Window
     {
         if (_flatView.Root is null)
         {
-            MessageBox.Show(this, Loc.T("MsgScanFirst"), Loc.T("MsgInfo"),
+            MessageBox.Show(this, Strings.MsgScanFirst, Strings.MsgInfo,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var dialog = new SaveFileDialog
         {
-            Title = Loc.T("ExportDialogTitle"),
-            Filter = Loc.T("ExportFilter"),
-            FileName = Loc.T("ExportDefaultName"),
+            Title = Strings.ExportDialogTitle,
+            Filter = Strings.ExportFilter,
+            FileName = Strings.ExportDefaultName,
             AddExtension = true,
             DefaultExt = ".xlsx"
         };
@@ -189,12 +168,12 @@ public partial class MainWindow : Window
         try
         {
             ExcelExportService.Export(dialog.FileName, _flatView.Root);
-            MessageBox.Show(this, Loc.Tf("ExportSuccess", dialog.FileName), Loc.T("MsgInfo"),
+            MessageBox.Show(this, Loc.Format(Strings.ExportSuccess, dialog.FileName), Strings.MsgInfo,
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("ExportFailed"),
+            MessageBox.Show(this, ex.Message, Strings.ExportFailed,
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -298,12 +277,12 @@ public partial class MainWindow : Window
         SetScanningUi(true);
         _flatView.SetRoot(null);
         EmptyHint.Visibility = Visibility.Collapsed;
-        SetStatus("StatusScanning");
+        SetStatus(() => Strings.StatusScanning);
         _lastFileCount = 0;
 
         var progress = new Progress<(int scanned, string current)>(p =>
         {
-            SetStatus("StatusProgress", p.scanned, p.current);
+            SetStatus(() => Loc.Format(Strings.StatusProgress, p.scanned, p.current));
         });
 
         try
@@ -311,16 +290,16 @@ public partial class MainWindow : Window
             var root = await DirectoryScanner.ScanAsync(rootPath, progress, token).ConfigureAwait(true);
             if (token.IsCancellationRequested)
             {
-                SetStatus("StatusCancelled");
-                SetEmpty("EmptyCancelled");
+                SetStatus(() => Strings.StatusCancelled);
+                SetEmpty(() => Strings.EmptyCancelled);
                 EmptyHint.Visibility = Visibility.Visible;
                 return;
             }
 
             if (root is null)
             {
-                SetStatus("StatusDirMissing");
-                SetEmpty("EmptyDirMissing");
+                SetStatus(() => Strings.StatusDirMissing);
+                SetEmpty(() => Strings.EmptyDirMissing);
                 EmptyHint.Visibility = Visibility.Visible;
                 return;
             }
@@ -329,26 +308,27 @@ public partial class MainWindow : Window
             _lastFileCount = CountFiles(root);
             if (_lastFileCount == 0)
             {
-                SetStatus("StatusNoneFound");
-                SetEmpty("EmptyNoneFound");
+                SetStatus(() => Strings.StatusNoneFound);
+                SetEmpty(() => Strings.EmptyNoneFound);
                 EmptyHint.Visibility = Visibility.Visible;
             }
             else
             {
-                SetStatus("StatusDone", _lastFileCount);
+                var count = _lastFileCount;
+                SetStatus(() => Loc.Format(Strings.StatusDone, count));
                 EmptyHint.Visibility = Visibility.Collapsed;
             }
         }
         catch (OperationCanceledException)
         {
-            SetStatus("StatusCancelled");
-            SetEmpty("EmptyCancelled");
+            SetStatus(() => Strings.StatusCancelled);
+            SetEmpty(() => Strings.EmptyCancelled);
             EmptyHint.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
-            SetStatus("StatusFailed");
-            MessageBox.Show(this, ex.Message, Loc.T("MsgScanFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SetStatus(() => Strings.StatusFailed);
+            MessageBox.Show(this, ex.Message, Strings.MsgScanFailed, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

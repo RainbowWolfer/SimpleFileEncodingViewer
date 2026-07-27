@@ -85,7 +85,7 @@ public static class FileNodeActions
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show(owner, ex.Message, Loc.T("MsgOpenFailed"),
+			MessageBox.Show(owner, ex.Message, Strings.MsgOpenFailed,
 				MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
@@ -131,7 +131,7 @@ public static class FileNodeActions
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show(owner, ex.Message, Loc.T("MsgOpenFolderFailed"),
+			MessageBox.Show(owner, ex.Message, Strings.MsgOpenFolderFailed,
 				MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
@@ -139,6 +139,6 @@ public static class FileNodeActions
 	private static string Quote(string path) => "\"" + path + "\"";
 
 	private static void ShowMissing(Window owner) =>
-		MessageBox.Show(owner, Loc.T("MsgPathMissing"), Loc.T("MsgOpenFailed"),
+		MessageBox.Show(owner, Strings.MsgPathMissing, Strings.MsgOpenFailed,
 			MessageBoxButton.OK, MessageBoxImage.Warning);
 }
