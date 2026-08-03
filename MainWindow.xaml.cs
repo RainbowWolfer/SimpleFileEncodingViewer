@@ -41,6 +41,10 @@ public partial class MainWindow : Window
     {
         SyncLanguageComboSelection();
         RefreshDynamicText();
+        if (_flatView.Root is { } root)
+        {
+            FileTreeNode.NotifyCultureChangedRecursive(root);
+        }
     });
 
     private void SyncLanguageComboSelection()

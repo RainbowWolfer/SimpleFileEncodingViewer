@@ -6,12 +6,12 @@ using UtfUnknown;
 namespace SimpleFileEncodingViewer.Services;
 
 public sealed record EncodingResult(
-    string DisplayName,
+    LocText DisplayName,
     string? EncodingName,
     double Confidence,
     bool HasBom,
-    string Detail,
-    string LineEnding = "");
+    LocText Detail,
+    LocText LineEnding = default);
 
 public static class EncodingDetector
 {
@@ -112,7 +112,12 @@ public static class EncodingDetector
             if (stream.Length == 0)
             {
                 return new EncodingResult(
-                    Strings.DetEmptyFile, null, 1.0, false, Strings.DetEmptyLen0, Strings.LineEndingNone);
+                    LocText.Res(static () => Strings.DetEmptyFile),
+                    null,
+                    1.0,
+                    false,
+                    LocText.Res(static () => Strings.DetEmptyLen0),
+                    LocText.Res(static () => Strings.LineEndingNone));
             }
 
             var length = (int)Math.Min(stream.Length, SampleSize);
@@ -121,7 +126,12 @@ public static class EncodingDetector
             if (read == 0)
             {
                 return new EncodingResult(
-                    Strings.DetEmptyFile, null, 1.0, false, Strings.DetEmptyUnreadable, Strings.LineEndingNone);
+                    LocText.Res(static () => Strings.DetEmptyFile),
+                    null,
+                    1.0,
+                    false,
+                    LocText.Res(static () => Strings.DetEmptyUnreadable),
+                    LocText.Res(static () => Strings.LineEndingNone));
             }
 
             if (read < length)
@@ -134,12 +144,12 @@ public static class EncodingDetector
 
             if (bom is not null)
             {
-                return new EncodingResult(bom, bom, 1.0, true, Strings.DetByBom, lineEnding);
+                return new EncodingResult(bom, bom, 1.0, true, LocText.Res(static () => Strings.DetByBom), lineEnding);
             }
 
             if (IsAscii(buffer))
             {
-                return new EncodingResult("ASCII", "ASCII", 1.0, false, Strings.DetAscii, lineEnding);
+                return new EncodingResult("ASCII", "ASCII", 1.0, false, LocText.Res(static () => Strings.DetAscii), lineEnding);
             }
 
             var chineseFallback = TryChineseFallbacks(buffer);
@@ -150,7 +160,12 @@ public static class EncodingDetector
             {
                 return WithLineEnding(
                     chineseFallback
-                    ?? new EncodingResult(Strings.DetUnknown, null, 0, false, Strings.DetUnknownDetail),
+                    ?? new EncodingResult(
+                        LocText.Res(static () => Strings.DetUnknown),
+                        null,
+                        0,
+                        false,
+                        LocText.Res(static () => Strings.DetUnknownDetail)),
                     lineEnding);
             }
 
@@ -167,13 +182,18 @@ public static class EncodingDetector
                         "UTF-8",
                         confidence,
                         false,
-                        Loc.Format(Strings.DetHeuristic, confidence),
+                        LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
                         lineEnding);
                 }
 
                 return WithLineEnding(
                     chineseFallback
-                    ?? new EncodingResult(Strings.DetUnknown, null, 0, false, Strings.DetInvalidUtf8),
+                    ?? new EncodingResult(
+                        LocText.Res(static () => Strings.DetUnknown),
+                        null,
+                        0,
+                        false,
+                        LocText.Res(static () => Strings.DetInvalidUtf8)),
                     lineEnding);
             }
 
@@ -182,7 +202,12 @@ public static class EncodingDetector
             {
                 return WithLineEnding(
                     RefineChineseFamily(buffer, confidence) ?? chineseFallback
-                    ?? new EncodingResult(display, display, confidence, false, Loc.Format(Strings.DetHeuristic, confidence)),
+                    ?? new EncodingResult(
+                        display,
+                        display,
+                        confidence,
+                        false,
+                        LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence))),
                     lineEnding);
             }
 
@@ -194,9 +219,11 @@ public static class EncodingDetector
 
                 if (preferChinese)
                 {
+                    var baseDetail = chineseFallback.Detail;
                     return chineseFallback with
                     {
-                        Detail = Loc.Format(Strings.DetOverride, chineseFallback.Detail, display, confidence),
+                        Detail = LocText.Res(() =>
+                            Loc.Format(Strings.DetOverride, baseDetail.Resolve(), display, confidence)),
                         LineEnding = lineEnding
                     };
                 }
@@ -207,23 +234,29 @@ public static class EncodingDetector
                 best.EncodingName,
                 confidence,
                 false,
-                Loc.Format(Strings.DetHeuristic, confidence),
+                LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
                 lineEnding);
         }
         catch (Exception ex)
         {
-            return new EncodingResult(Strings.DetReadFailed, null, 0, false, ex.Message, "");
+            var message = ex.Message;
+            return new EncodingResult(
+                LocText.Res(static () => Strings.DetReadFailed),
+                null,
+                0,
+                false,
+                LocText.Literal(message));
         }
     }
 
-    private static EncodingResult WithLineEnding(EncodingResult result, string lineEnding) =>
+    private static EncodingResult WithLineEnding(EncodingResult result, LocText lineEnding) =>
         result with { LineEnding = lineEnding };
 
     /// <summary>
     /// Detects CRLF / LF / CR / Mixed / None from a sample buffer.
     /// UTF-16 BOM files are scanned as 16-bit code units.
     /// </summary>
-    public static string DetectLineEnding(ReadOnlySpan<byte> data, string? bomName = null)
+    public static LocText DetectLineEnding(ReadOnlySpan<byte> data, string? bomName = null)
     {
         var hasCrlf = false;
         var hasLf = false;
@@ -245,12 +278,12 @@ public static class EncodingDetector
         var kinds = (hasCrlf ? 1 : 0) + (hasLf ? 1 : 0) + (hasCr ? 1 : 0);
         if (kinds == 0)
         {
-            return Strings.LineEndingNone;
+            return LocText.Res(static () => Strings.LineEndingNone);
         }
 
         if (kinds > 1)
         {
-            return Strings.LineEndingMixed;
+            return LocText.Res(static () => Strings.LineEndingMixed);
         }
 
         if (hasCrlf)
@@ -416,7 +449,7 @@ public static class EncodingDetector
                 "GB18030",
                 Math.Max(confidence, 0.9),
                 false,
-                Strings.DetGb18030Four);
+                LocText.Res(static () => Strings.DetGb18030Four));
         }
 
         var gbk = GetEncodingOrNull("GBK") ?? GetEncodingOrNull(936);
@@ -432,7 +465,7 @@ public static class EncodingDetector
                     "GB2312",
                     Math.Max(confidence, 0.85),
                     false,
-                    Strings.DetGb2312);
+                    LocText.Res(static () => Strings.DetGb2312));
             }
 
             return new EncodingResult(
@@ -440,7 +473,7 @@ public static class EncodingDetector
                 "GBK",
                 Math.Max(confidence, 0.9),
                 false,
-                Strings.DetGbk);
+                LocText.Res(static () => Strings.DetGbk));
         }
 
         return new EncodingResult(
@@ -448,7 +481,7 @@ public static class EncodingDetector
             "GB18030",
             confidence,
             false,
-            Loc.Format(Strings.DetHeuristic, confidence));
+            LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)));
     }
 
     private static EncodingResult? TryChineseFallbacks(byte[] buffer)
@@ -498,7 +531,7 @@ public static class EncodingDetector
                     display,
                     Math.Clamp(0.6 + score / 180.0, 0.6, 0.95),
                     false,
-                    Strings.DetChineseFallback);
+                    LocText.Res(static () => Strings.DetChineseFallback));
             }
         }
 

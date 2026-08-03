@@ -58,12 +58,12 @@ public static class DirectoryScanner
         }
         catch (UnauthorizedAccessException)
         {
-            node.Detail = Strings.DetNoAccess;
+            node.Detail = LocText.Res(static () => Strings.DetNoAccess);
             return;
         }
         catch (IOException ex)
         {
-            node.Detail = ex.Message;
+            node.Detail = LocText.Literal(ex.Message);
             return;
         }
 
@@ -129,10 +129,10 @@ public static class DirectoryScanner
             Name = source.Name,
             FullPath = source.FullPath,
             IsDirectory = source.IsDirectory,
-            EncodingDisplay = source.EncodingDisplay,
-            LineEndingDisplay = source.LineEndingDisplay,
+            EncodingDisplayText = source.EncodingDisplay,
+            LineEndingDisplayText = source.LineEndingDisplay,
             ConfidenceDisplay = source.ConfidenceDisplay,
-            Detail = source.Detail
+            DetailText = source.Detail
         };
 
         foreach (var child in source.Children)
@@ -152,10 +152,10 @@ public static class DirectoryScanner
         public string Name { get; init; } = "";
         public string FullPath { get; init; } = "";
         public bool IsDirectory { get; init; }
-        public string EncodingDisplay { get; set; } = "";
-        public string LineEndingDisplay { get; set; } = "";
+        public LocText EncodingDisplay { get; set; } = LocText.Empty;
+        public LocText LineEndingDisplay { get; set; } = LocText.Empty;
         public string ConfidenceDisplay { get; set; } = "";
-        public string Detail { get; set; } = "";
+        public LocText Detail { get; set; } = LocText.Empty;
         public List<MutableNode> Children { get; } = [];
     }
 }

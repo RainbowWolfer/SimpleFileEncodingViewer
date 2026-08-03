@@ -1,4 +1,4 @@
-﻿<Window
+<Window
 	x:Class="SimpleFileEncodingViewer.MainWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:loc="clr-namespace:SimpleFileEncodingViewer.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	Title="{loc:Loc AppTitle}"
+	Title="{loc:Loc Key=AppTitle}"
 	Width="1120"
 	Height="640"
 	MinWidth="860"
@@ -75,45 +75,45 @@
 				<Button x:Name="BrowseButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Browse_Click"
-					Content="{loc:Loc Browse}"/>
+					Content="{loc:Loc Key=Browse}"/>
 				<Button x:Name="ScanButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Scan_Click"
-					Content="{loc:Loc Scan}"/>
+					Content="{loc:Loc Key=Scan}"/>
 				<Button x:Name="CancelButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Cancel_Click"
-					Content="{loc:Loc Cancel}"
+					Content="{loc:Loc Key=Cancel}"
 					IsEnabled="False"/>
 				<Button x:Name="ExpandAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="ExpandAll_Click"
-					Content="{loc:Loc ExpandAll}"/>
+					Content="{loc:Loc Key=ExpandAll}"/>
 				<Button x:Name="CollapseAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="CollapseAll_Click"
-					Content="{loc:Loc CollapseAll}"/>
+					Content="{loc:Loc Key=CollapseAll}"/>
 				<Button x:Name="SummaryButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Summary_Click"
-					Content="{loc:Loc Summary}"/>
+					Content="{loc:Loc Key=Summary}"/>
 				<Button x:Name="ExportButton"
 					Style="{StaticResource ToolbarButton}"
 					Click="Export_Click"
-					Content="{loc:Loc Export}"/>
+					Content="{loc:Loc Key=Export}"/>
 				<ComboBox x:Name="LanguageCombo"
 					Style="{StaticResource RoundedComboBox}"
 					Width="110"
 					Height="32"
 					Margin="0"
 					SelectionChanged="LanguageCombo_SelectionChanged"
-					ToolTip="{loc:Loc Language}"/>
+					ToolTip="{loc:Loc Key=Language}"/>
 			</StackPanel>
 			<TextBox x:Name="PathBox"
 				Style="{StaticResource RoundedTextBox}"
 				Height="32"
 				Margin="0,0,12,0"
-				ToolTip="{loc:Loc PathTooltip}"/>
+				ToolTip="{loc:Loc Key=PathTooltip}"/>
 		</DockPanel>
 
 		<StatusBar Margin="0,10,0,0" Background="Transparent" DockPanel.Dock="Bottom">
@@ -151,11 +151,11 @@
 					VirtualizingPanel.VirtualizationMode="Recycling">
 					<DataGrid.ContextMenu>
 						<ContextMenu x:Name="FileRowContextMenu" Opened="FileRowContextMenu_Opened">
-							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="{loc:Loc CtxOpen}"/>
-							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="{loc:Loc CtxReveal}"/>
+							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="{loc:Loc Key=CtxOpen}"/>
+							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="{loc:Loc Key=CtxReveal}"/>
 							<Separator/>
-							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="{loc:Loc CtxCopyPath}"/>
-							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="{loc:Loc CtxCopyName}"/>
+							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="{loc:Loc Key=CtxCopyPath}"/>
+							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="{loc:Loc Key=CtxCopyName}"/>
 						</ContextMenu>
 					</DataGrid.ContextMenu>
 					<DataGrid.ColumnHeaderStyle>
@@ -194,7 +194,7 @@
 						<DataGridTemplateColumn x:Name="ColName"
 							Width="*"
 							MinWidth="300"
-							Header="{loc:Loc ColName}">
+							Header="{loc:Loc Key=ColName}">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
 									<DockPanel LastChildFill="True" ToolTip="{Binding FullPath}">
@@ -225,22 +225,22 @@
 							Binding="{Binding EncodingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0969DA"
-							Header="{loc:Loc ColEncoding}"/>
+							Header="{loc:Loc Key=ColEncoding}"/>
 						<DataGridTextColumn x:Name="ColLineEnding"
 							Width="100"
 							Binding="{Binding LineEndingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0550AE"
-							Header="{loc:Loc ColLineEnding}"/>
+							Header="{loc:Loc Key=ColLineEnding}"/>
 						<DataGridTextColumn x:Name="ColConfidence"
 							Width="90"
 							Binding="{Binding ConfidenceDisplay}"
-							Header="{loc:Loc ColConfidence}"/>
+							Header="{loc:Loc Key=ColConfidence}"/>
 						<DataGridTextColumn x:Name="ColDetail"
 							Width="2*"
 							MinWidth="180"
 							Binding="{Binding Detail}"
-							Header="{loc:Loc ColDetail}"/>
+							Header="{loc:Loc Key=ColDetail}"/>
 					</DataGrid.Columns>
 				</DataGrid>
 

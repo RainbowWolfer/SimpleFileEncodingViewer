@@ -4,7 +4,8 @@ using System.Windows.Markup;
 namespace SimpleFileEncodingViewer.Localization;
 
 /// <summary>
-/// XAML markup: Content="{loc:Loc Browse}" — live-updates when language changes.
+/// XAML markup: Content="{loc:Loc Key=Browse}" — live-updates when language changes.
+/// Pass a <see cref="LocKey"/> member for design-time IntelliSense and compile-time checking.
 /// </summary>
 [MarkupExtensionReturnType(typeof(string))]
 public sealed class LocExtension : MarkupExtension
@@ -13,14 +14,14 @@ public sealed class LocExtension : MarkupExtension
     {
     }
 
-    public LocExtension(string key) => Key = key;
+    public LocExtension(LocKey key) => Key = key;
 
     [ConstructorArgument("key")]
-    public string Key { get; set; } = "";
+    public LocKey Key { get; set; }
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
-        if (string.IsNullOrWhiteSpace(Key))
+        if (Key == LocKey.None)
         {
             return "";
         }

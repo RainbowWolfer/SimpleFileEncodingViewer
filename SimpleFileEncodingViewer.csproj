@@ -50,6 +50,18 @@
 	    <AutoGen>True</AutoGen>
 	    <DependentUpon>Strings.resx</DependentUpon>
 	  </Compile>
+	  <Compile Update="Localization\LocKey.cs">
+	    <DesignTime>True</DesignTime>
+	    <AutoGen>True</AutoGen>
+	    <DependentUpon>LocKey.tt</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="Localization\LocKey.tt">
+	    <Generator>TextTemplatingFileGenerator</Generator>
+	    <LastGenOutput>LocKey.cs</LastGenOutput>
+	  </None>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -60,6 +72,10 @@
 	  <EmbeddedResource Update="Localization\Strings.zh-Hans.resx">
 	    <DependentUpon>Strings.resx</DependentUpon>
 	  </EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
 	</ItemGroup>
 
 </Project>

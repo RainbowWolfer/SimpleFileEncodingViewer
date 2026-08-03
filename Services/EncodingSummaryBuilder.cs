@@ -20,21 +20,21 @@ public static class EncodingSummaryBuilder
             Name = Strings.SummaryRootName,
             FullPath = scanRoot.FullPath,
             IsDirectory = true,
-            EncodingDisplay = Loc.Format(Strings.SummaryTotalFiles, total),
-            Detail = Loc.Format(Strings.SummarySourceDir, scanRoot.FullPath)
+            EncodingDisplayText = LocText.Res(() => Loc.Format(Strings.SummaryTotalFiles, total)),
+            DetailText = LocText.Res(() => Loc.Format(Strings.SummarySourceDir, scanRoot.FullPath))
         };
 
         root.Children.Add(BuildSection(
-            Strings.SummarySectionEncoding,
-            Loc.Format(Strings.SummarySectionEncodingDetail, encodingOrdered.Count, total),
+            LocText.Res(static () => Strings.SummarySectionEncoding),
+            LocText.Res(() => Loc.Format(Strings.SummarySectionEncodingDetail, encodingOrdered.Count, total)),
             encodingOrdered,
-            Strings.UnknownEncoding));
+            LocText.Res(static () => Strings.UnknownEncoding)));
 
         root.Children.Add(BuildSection(
-            Strings.SummarySectionLineEnding,
-            Loc.Format(Strings.SummarySectionLineEndingDetail, lineEndingOrdered.Count, total),
+            LocText.Res(static () => Strings.SummarySectionLineEnding),
+            LocText.Res(() => Loc.Format(Strings.SummarySectionLineEndingDetail, lineEndingOrdered.Count, total)),
             lineEndingOrdered,
-            Strings.UnknownLineEnding));
+            LocText.Res(static () => Strings.UnknownLineEnding)));
 
         root.NotifyChildrenChanged();
         root.IsExpanded = true;
@@ -42,32 +42,34 @@ public static class EncodingSummaryBuilder
     }
 
     private static FileTreeNode BuildSection(
-        string sectionName,
-        string sectionDetail,
+        LocText sectionName,
+        LocText sectionDetail,
         List<KeyValuePair<string, List<FileTreeNode>>> groups,
-        string unknownKey)
+        LocText unknownKey)
     {
         var total = groups.Sum(kv => kv.Value.Count);
         var section = new FileTreeNode
         {
-            Name = sectionName,
+            Name = sectionName.Resolve(),
             FullPath = "",
             IsDirectory = true,
-            EncodingDisplay = Loc.Format(Strings.SummaryGroupCount, total),
-            Detail = sectionDetail,
+            EncodingDisplayText = LocText.Res(() => Loc.Format(Strings.SummaryGroupCount, total)),
+            DetailText = sectionDetail,
             IsExpanded = true
         };
 
         foreach (var (key, files) in groups)
         {
-            var label = string.IsNullOrWhiteSpace(key) ? unknownKey : key;
+            var labelText = string.IsNullOrWhiteSpace(key) ? unknownKey : LocText.Literal(key);
+            var label = labelText.Resolve();
+            var count = files.Count;
             var group = new FileTreeNode
             {
                 Name = label,
                 FullPath = "",
                 IsDirectory = true,
-                EncodingDisplay = Loc.Format(Strings.SummaryGroupCount, files.Count),
-                Detail = Loc.Format(Strings.SummaryGroupDetail, label, files.Count),
+                EncodingDisplayText = LocText.Res(() => Loc.Format(Strings.SummaryGroupCount, count)),
+                DetailText = LocText.Res(() => Loc.Format(Strings.SummaryGroupDetail, label, count)),
                 IsExpanded = false
             };
 
@@ -78,10 +80,10 @@ public static class EncodingSummaryBuilder
                     Name = file.Name,
                     FullPath = file.FullPath,
                     IsDirectory = false,
-                    EncodingDisplay = "",
-                    LineEndingDisplay = file.LineEndingDisplay,
+                    EncodingDisplayText = LocText.Empty,
+                    LineEndingDisplayText = file.LineEndingDisplayText,
                     ConfidenceDisplay = file.ConfidenceDisplay,
-                    Detail = file.Detail
+                    DetailText = file.DetailText
                 });
             }
 
@@ -140,8 +142,8 @@ public static class EncodingSummaryBuilder
             return 2;
         }
 
-        if (key.Equals("Mixed", StringComparison.OrdinalIgnoreCase) ||
-            key.Equals("混合", StringComparison.Ordinal))
+        if (key.Equals(Strings.LineEndingMixed, StringComparison.Ordinal) ||
+            key.Equals("Mixed", StringComparison.OrdinalIgnoreCase))
         {
             return 3;
         }
