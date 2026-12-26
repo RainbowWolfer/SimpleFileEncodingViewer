@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using System.Text.Unicode;
 using SimpleFileEncodingViewer.Localization;
+using SimpleFileEncodingViewer.Models;
 using UtfUnknown;
 
 namespace SimpleFileEncodingViewer.Services;
@@ -16,7 +17,10 @@ public sealed record EncodingResult(
 	double Confidence,
 	bool HasBom,
 	LocText Detail,
-	LocText LineEnding = default);
+	LocText LineEnding = default,
+	EncodingCategory EncodingKind = EncodingCategory.Normal,
+	LineEndingCategory LineEndingKind = LineEndingCategory.None,
+	bool IsBinary = false);
 
 public static class EncodingDetector {
 	private const int SampleSize = 64 * 1024;
@@ -79,19 +83,24 @@ public static class EncodingDetector {
 		("Big5", "Big5", 950),
 	];
 
-	public static bool IsLikelyTextFile(string path) {
+	public static bool IsKnownTextExtensionOrName(string path) {
 		string name = Path.GetFileName(path);
+		if (KnownTextFileNames.Contains(name)) {
+			return true;
+		}
+
+		string ext = Path.GetExtension(path);
+		return !string.IsNullOrEmpty(ext) && TextExtensions.Contains(ext);
+	}
+
+	public static bool IsLikelyTextFile(string path) {
 		string ext = Path.GetExtension(path);
 
 		if (!string.IsNullOrEmpty(ext) && ExcludedBinaryExtensions.Contains(ext)) {
 			return false;
 		}
 
-		if (KnownTextFileNames.Contains(name)) {
-			return true;
-		}
-
-		if (!string.IsNullOrEmpty(ext) && TextExtensions.Contains(ext)) {
+		if (IsKnownTextExtensionOrName(path)) {
 			return true;
 		}
 
@@ -104,9 +113,9 @@ public static class EncodingDetector {
 		}
 	}
 
-	public static EncodingResult Detect(string filePath) {
+	public static EncodingResult Detect(string filePath, CancellationToken cancellationToken = default) {
 		try {
-			using FileStream stream = File.OpenRead(filePath);
+			using FileStream stream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, SampleSize, FileOptions.SequentialScan);
 			if (stream.Length == 0) {
 				return new EncodingResult(
 					LocText.Res(static () => Strings.DetEmptyFile),
@@ -114,28 +123,130 @@ public static class EncodingDetector {
 					1.0,
 					false,
 					LocText.Res(static () => Strings.DetEmptyLen0),
-					LocText.Res(static () => Strings.LineEndingNone));
+					LocText.Res(static () => Strings.LineEndingNone),
+					EncodingCategory.Warning,
+					LineEndingCategory.None);
 			}
 
-			int length = (int)Math.Min(stream.Length, SampleSize);
-			bool isTruncated = stream.Length > SampleSize;
-			byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+			int chunkLength = (int)Math.Min(stream.Length, SampleSize);
+			byte[] buffer = ArrayPool<byte>.Shared.Rent(SampleSize);
 			try {
-				int read = ReadUpTo(stream, buffer, length);
-				if (read == 0) {
+				int firstRead = ReadUpTo(stream, buffer, chunkLength);
+				if (firstRead == 0) {
 					return new EncodingResult(
 						LocText.Res(static () => Strings.DetEmptyFile),
 						null,
 						1.0,
 						false,
 						LocText.Res(static () => Strings.DetEmptyUnreadable),
-						LocText.Res(static () => Strings.LineEndingNone));
+						LocText.Res(static () => Strings.LineEndingNone),
+						EncodingCategory.Warning,
+						LineEndingCategory.None);
 				}
 
-				return DetectBuffer(buffer, read, isTruncated);
+				bool hasMore = stream.Length > firstRead;
+				ReadOnlySpan<byte> firstSpan = buffer.AsSpan(0, firstRead);
+				string? bom = DetectBom(firstSpan);
+
+				if (bom is not null) {
+					(LocText bomLineEnding, LineEndingCategory bomLeKind) = ScanStreamLineEndings(stream, firstSpan, bom, buffer, hasMore, cancellationToken);
+					return new EncodingResult(
+						bom,
+						bom,
+						1.0,
+						true,
+						LocText.Res(static () => Strings.DetByBom),
+						bomLineEnding,
+						EncodingCategory.Normal,
+						bomLeKind);
+				}
+
+				// Fast path for single-chunk files (<= 64 KB).
+				if (!hasMore) {
+					return DetectBuffer(buffer, firstRead, isTruncated: false);
+				}
+
+				// Large file (> 64 KB) without BOM:
+				// If the first chunk is pure ASCII, stream-scan the rest so non-ASCII bytes or mixed line endings
+				// appearing after byte 65536 are still detected accurately.
+				LineEndingAccumulator singleByteLe = new();
+				byte[]? sampleBuffer = null;
+				int sampleLength = 0;
+				bool sampleIsTruncated = false;
+
+				if (!IsPureTextAscii(firstSpan)) {
+					sampleBuffer = ArrayPool<byte>.Shared.Rent(firstRead);
+					firstSpan.CopyTo(sampleBuffer);
+					sampleLength = firstRead;
+					sampleIsTruncated = true;
+				}
+
+				singleByteLe.ScanSingleByte(firstSpan);
+
+				try {
+					while (true) {
+						cancellationToken.ThrowIfCancellationRequested();
+						int n = ReadUpTo(stream, buffer, SampleSize);
+						if (n == 0) {
+							break;
+						}
+
+						ReadOnlySpan<byte> chunk = buffer.AsSpan(0, n);
+						if (sampleBuffer is null && !IsPureTextAscii(chunk)) {
+							sampleBuffer = ArrayPool<byte>.Shared.Rent(n);
+							chunk.CopyTo(sampleBuffer);
+							sampleLength = n;
+							sampleIsTruncated = stream.Position < stream.Length;
+						}
+
+						singleByteLe.ScanSingleByte(chunk);
+
+						// Early exit once both non-ASCII sample and Mixed line endings are known.
+						if (sampleBuffer is not null && singleByteLe.IsMixed) {
+							break;
+						}
+					}
+
+					if (sampleBuffer is null) {
+						(LocText asciiLe, LineEndingCategory asciiLeKind) = singleByteLe.FinalizeResult();
+						return new EncodingResult(
+							"ASCII",
+							"ASCII",
+							1.0,
+							false,
+							LocText.Res(static () => Strings.DetAscii),
+							asciiLe,
+							EncodingCategory.Normal,
+							asciiLeKind);
+					}
+
+					EncodingResult detected = DetectEncodingOnly(sampleBuffer, sampleLength, sampleIsTruncated);
+					if (IsWideEncoding(detected.EncodingName)) {
+						// Re-scan from start with accurate UTF-16/UTF-32 stride.
+						stream.Position = 0;
+						int reRead = ReadUpTo(stream, buffer, SampleSize);
+						(LocText wideLe, LineEndingCategory wideLeKind) = ScanStreamLineEndings(
+							stream,
+							buffer.AsSpan(0, reRead),
+							detected.EncodingName,
+							buffer,
+							stream.Position < stream.Length,
+							cancellationToken);
+						return detected with { LineEnding = wideLe, LineEndingKind = wideLeKind };
+					}
+
+					(LocText fullLe, LineEndingCategory fullLeKind) = singleByteLe.FinalizeResult();
+					return detected with { LineEnding = fullLe, LineEndingKind = fullLeKind };
+				} finally {
+					if (sampleBuffer is not null) {
+						ArrayPool<byte>.Shared.Return(sampleBuffer);
+					}
+				}
 			} finally {
 				ArrayPool<byte>.Shared.Return(buffer);
 			}
+		} catch (OperationCanceledException) {
+			throw;
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 			string message = ex.Message;
@@ -144,7 +255,10 @@ public static class EncodingDetector {
 				null,
 				0,
 				false,
-				LocText.Literal(message));
+				LocText.Literal(message),
+				LocText.Empty,
+				EncodingCategory.Error,
+				LineEndingCategory.None);
 		}
 	}
 
@@ -156,7 +270,9 @@ public static class EncodingDetector {
 				1.0,
 				false,
 				LocText.Res(static () => Strings.DetEmptyLen0),
-				LocText.Res(static () => Strings.LineEndingNone));
+				LocText.Res(static () => Strings.LineEndingNone),
+				EncodingCategory.Warning,
+				LineEndingCategory.None);
 		}
 
 		byte[] rented = ArrayPool<byte>.Shared.Rent(data.Length);
@@ -182,18 +298,97 @@ public static class EncodingDetector {
 		return totalRead;
 	}
 
+	private static (LocText Label, LineEndingCategory Kind) ScanStreamLineEndings(
+		FileStream stream,
+		ReadOnlySpan<byte> firstChunk,
+		string? encodingName,
+		byte[] buffer,
+		bool hasMore,
+		CancellationToken cancellationToken) {
+		LineEndingAccumulator acc = new();
+		acc.ScanChunk(firstChunk, encodingName);
+
+		while (hasMore && !acc.IsMixed) {
+			cancellationToken.ThrowIfCancellationRequested();
+			int n = ReadUpTo(stream, buffer, SampleSize);
+			if (n == 0) {
+				break;
+			}
+
+			acc.ScanChunk(buffer.AsSpan(0, n), encodingName);
+		}
+
+		return acc.FinalizeResult();
+	}
+
 	private static EncodingResult DetectBuffer(byte[] buffer, int length, bool isTruncated) {
 		ReadOnlySpan<byte> sample = buffer.AsSpan(0, length);
 
 		string? bom = DetectBom(sample);
-		LocText lineEnding = DetectLineEnding(sample, bom);
-
 		if (bom is not null) {
-			return new EncodingResult(bom, bom, 1.0, true, LocText.Res(static () => Strings.DetByBom), lineEnding);
+			(LocText bomLe, LineEndingCategory bomLeKind) = DetectLineEndingWithCategory(sample, bom);
+			return new EncodingResult(
+				bom,
+				bom,
+				1.0,
+				true,
+				LocText.Res(static () => Strings.DetByBom),
+				bomLe,
+				EncodingCategory.Normal,
+				bomLeKind);
 		}
 
-		if (Ascii.IsValid(sample)) {
-			return new EncodingResult("ASCII", "ASCII", 1.0, false, LocText.Res(static () => Strings.DetAscii), lineEnding);
+		if (IsPureTextAscii(sample)) {
+			(LocText asciiLe, LineEndingCategory asciiLeKind) = DetectLineEndingWithCategory(sample, null);
+			return new EncodingResult(
+				"ASCII",
+				"ASCII",
+				1.0,
+				false,
+				LocText.Res(static () => Strings.DetAscii),
+				asciiLe,
+				EncodingCategory.Normal,
+				asciiLeKind);
+		}
+
+		EncodingResult encodingOnly = DetectEncodingOnly(buffer, length, isTruncated);
+		if (encodingOnly.IsBinary) {
+			return encodingOnly;
+		}
+
+		// Compute line endings AFTER encoding detection so UTF-16/UTF-32 without BOM use native code unit stride.
+		(LocText lineEnding, LineEndingCategory leKind) = DetectLineEndingWithCategory(sample, encodingOnly.EncodingName);
+		return encodingOnly with { LineEnding = lineEnding, LineEndingKind = leKind };
+	}
+
+	private static EncodingResult DetectEncodingOnly(byte[] buffer, int length, bool isTruncated) {
+		ReadOnlySpan<byte> sample = buffer.AsSpan(0, length);
+
+		// Quick heuristic for UTF-16 without BOM before binary NUL check.
+		string? wideNoBom = DetectWideEncodingWithoutBom(sample);
+		if (wideNoBom is not null) {
+			return new EncodingResult(
+				wideNoBom,
+				wideNoBom,
+				0.95,
+				false,
+				LocText.Res(() => Loc.Format(Strings.DetHeuristic, 0.95)),
+				LocText.Empty,
+				EncodingCategory.Normal);
+		}
+
+		// Filter out binary files containing NUL bytes (non-UTF-16/UTF-32).
+		if (ContainsBinaryNulBytes(sample)) {
+			return new EncodingResult(
+				LocText.Res(static () => Strings.DetBinary),
+				null,
+				1.0,
+				false,
+				LocText.Res(static () => Strings.DetBinaryDetail),
+				LocText.Res(static () => Strings.LineEndingNone),
+				EncodingCategory.Warning,
+				LineEndingCategory.None,
+				IsBinary: true);
 		}
 
 		EncodingResult? chineseFallback = TryChineseFallbacks(sample);
@@ -201,15 +396,15 @@ public static class EncodingDetector {
 		DetectionDetail? best = detection.Detected;
 
 		if (best?.EncodingName is null) {
-			return WithLineEnding(
-				chineseFallback
+			return chineseFallback
 				?? new EncodingResult(
 					LocText.Res(static () => Strings.DetUnknown),
 					null,
 					0,
 					false,
-					LocText.Res(static () => Strings.DetUnknownDetail)),
-				lineEnding);
+					LocText.Res(static () => Strings.DetUnknownDetail),
+					LocText.Empty,
+					EncodingCategory.Error);
 		}
 
 		string display = NormalizeEncodingName(best.EncodingName, best.Encoding);
@@ -223,31 +418,32 @@ public static class EncodingDetector {
 					confidence,
 					false,
 					LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
-					lineEnding);
+					LocText.Empty,
+					EncodingCategory.Normal);
 			}
 
-			return WithLineEnding(
-				chineseFallback
+			return chineseFallback
 				?? new EncodingResult(
 					LocText.Res(static () => Strings.DetUnknown),
 					null,
 					0,
 					false,
-					LocText.Res(static () => Strings.DetInvalidUtf8)),
-				lineEnding);
+					LocText.Res(static () => Strings.DetInvalidUtf8),
+					LocText.Empty,
+					EncodingCategory.Error);
 		}
 
 		if (display is "GB18030" or "GBK" or "GB2312") {
-			return WithLineEnding(
-				RefineChineseFamily(sample, confidence)
+			return RefineChineseFamily(sample, confidence)
 				?? chineseFallback
 				?? new EncodingResult(
 					display,
 					display,
 					confidence,
 					false,
-					LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence))),
-				lineEnding);
+					LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
+					LocText.Empty,
+					EncodingCategory.Legacy);
 		}
 
 		if (chineseFallback is not null) {
@@ -255,134 +451,89 @@ public static class EncodingDetector {
 			if (preferChinese) {
 				LocText baseDetail = chineseFallback.Detail;
 				return chineseFallback with {
-					Detail = LocText.Res(() => Loc.Format(Strings.DetOverride, baseDetail.Resolve(), display, confidence)),
-					LineEnding = lineEnding
+					Detail = LocText.Res(() => Loc.Format(Strings.DetOverride, baseDetail.Resolve(), display, confidence))
 				};
 			}
 		}
 
 		return new EncodingResult(
 			display,
-			best.EncodingName,
+			display,
 			confidence,
 			false,
 			LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
-			lineEnding);
+			LocText.Empty,
+			ClassifyEncodingCategory(display));
 	}
 
-	private static EncodingResult WithLineEnding(EncodingResult result, LocText lineEnding) =>
-		result with { LineEnding = lineEnding };
+	private static bool IsPureTextAscii(ReadOnlySpan<byte> data) =>
+		Ascii.IsValid(data) && data.IndexOf((byte)0x00) < 0;
 
-	/// <summary>
-	/// Detects CRLF / LF / CR / Mixed / None from a sample buffer.
-	/// UTF-16 and UTF-32 BOM files are scanned using their native code unit widths.
-	/// </summary>
-	public static LocText DetectLineEnding(ReadOnlySpan<byte> data, string? bomName = null) {
-		bool hasCrlf = false;
-		bool hasLf = false;
-		bool hasCr = false;
+	private static bool IsWideEncoding(string? encodingName) =>
+		encodingName is "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE";
 
-		switch (bomName) {
-			case "UTF-16 LE":
-				ScanUtf16(data, isBigEndian: false, ref hasCrlf, ref hasLf, ref hasCr);
-				break;
-			case "UTF-16 BE":
-				ScanUtf16(data, isBigEndian: true, ref hasCrlf, ref hasLf, ref hasCr);
-				break;
-			case "UTF-32 LE":
-				ScanUtf32(data, isBigEndian: false, ref hasCrlf, ref hasLf, ref hasCr);
-				break;
-			case "UTF-32 BE":
-				ScanUtf32(data, isBigEndian: true, ref hasCrlf, ref hasLf, ref hasCr);
-				break;
-			default:
-				ScanSingleByte(data, ref hasCrlf, ref hasLf, ref hasCr);
-				break;
+	private static EncodingCategory ClassifyEncodingCategory(string display) =>
+		display is "ASCII" or "UTF-8" or "UTF-8 BOM" or "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE"
+			? EncodingCategory.Normal
+			: EncodingCategory.Legacy;
+
+	private static string? DetectWideEncodingWithoutBom(ReadOnlySpan<byte> data) {
+		if (data.Length < 4 || (data.Length % 2) != 0) {
+			return null;
 		}
 
-		int kinds = (hasCrlf ? 1 : 0) + (hasLf ? 1 : 0) + (hasCr ? 1 : 0);
-		if (kinds == 0) {
-			return LocText.Res(static () => Strings.LineEndingNone);
-		}
+		int inspectLen = Math.Min(data.Length, 4096) & ~1;
+		int pairs = inspectLen / 2;
+		int evenZero = 0;
+		int oddZero = 0;
+		int leAsciiPrintable = 0;
+		int beAsciiPrintable = 0;
 
-		if (kinds > 1) {
-			return LocText.Res(static () => Strings.LineEndingMixed);
-		}
-
-		if (hasCrlf) {
-			return "CRLF";
-		}
-
-		return hasLf ? "LF" : "CR";
-	}
-
-	private static void ScanSingleByte(
-		ReadOnlySpan<byte> data, ref bool hasCrlf, ref bool hasLf, ref bool hasCr) {
-		for (int i = 0; i < data.Length; i++) {
-			byte b = data[i];
-			if (b == 0x0D) {
-				if (i + 1 < data.Length && data[i + 1] == 0x0A) {
-					hasCrlf = true;
-					i++;
-				} else {
-					hasCr = true;
+		for (int i = 0; i < inspectLen; i += 2) {
+			byte b0 = data[i];
+			byte b1 = data[i + 1];
+			if (b0 == 0) {
+				evenZero++;
+				if (IsPrintableAsciiOrWhitespace(b1)) {
+					beAsciiPrintable++;
 				}
-			} else if (b == 0x0A) {
-				hasLf = true;
+			}
+
+			if (b1 == 0) {
+				oddZero++;
+				if (IsPrintableAsciiOrWhitespace(b0)) {
+					leAsciiPrintable++;
+				}
 			}
 		}
+
+		if (oddZero >= pairs * 0.6 && evenZero < pairs * 0.05 && leAsciiPrintable >= oddZero * 0.85) {
+			return "UTF-16 LE";
+		}
+
+		if (evenZero >= pairs * 0.6 && oddZero < pairs * 0.05 && beAsciiPrintable >= evenZero * 0.85) {
+			return "UTF-16 BE";
+		}
+
+		return null;
 	}
 
-	private static void ScanUtf16(
-		ReadOnlySpan<byte> data, bool isBigEndian, ref bool hasCrlf, ref bool hasLf, ref bool hasCr) {
-		for (int i = 0; i + 1 < data.Length; i += 2) {
-			ushort unit = isBigEndian
-				? BinaryPrimitives.ReadUInt16BigEndian(data.Slice(i, 2))
-				: BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(i, 2));
+	private static bool IsPrintableAsciiOrWhitespace(byte b) =>
+		b is (>= 0x20 and <= 0x7E) or 0x09 or 0x0A or 0x0D;
 
-			if (unit == '\r') {
-				if (i + 3 < data.Length) {
-					ushort next = isBigEndian
-						? BinaryPrimitives.ReadUInt16BigEndian(data.Slice(i + 2, 2))
-						: BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(i + 2, 2));
-					if (next == '\n') {
-						hasCrlf = true;
-						i += 2;
-						continue;
-					}
-				}
-
-				hasCr = true;
-			} else if (unit == '\n') {
-				hasLf = true;
-			}
-		}
+	private static bool ContainsBinaryNulBytes(ReadOnlySpan<byte> data) {
+		int inspectLen = Math.Min(data.Length, 8192);
+		return data[..inspectLen].IndexOf((byte)0x00) >= 0;
 	}
 
-	private static void ScanUtf32(
-		ReadOnlySpan<byte> data, bool isBigEndian, ref bool hasCrlf, ref bool hasLf, ref bool hasCr) {
-		for (int i = 0; i + 3 < data.Length; i += 4) {
-			uint unit = isBigEndian
-				? BinaryPrimitives.ReadUInt32BigEndian(data.Slice(i, 4))
-				: BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(i, 4));
+	public static LocText DetectLineEnding(ReadOnlySpan<byte> data, string? encodingName = null) =>
+		DetectLineEndingWithCategory(data, encodingName).Label;
 
-			if (unit == '\r') {
-				if (i + 7 < data.Length) {
-					uint next = isBigEndian
-						? BinaryPrimitives.ReadUInt32BigEndian(data.Slice(i + 4, 4))
-						: BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(i + 4, 4));
-					if (next == '\n') {
-						hasCrlf = true;
-						i += 4;
-						continue;
-					}
-				}
-
-				hasCr = true;
-			} else if (unit == '\n') {
-				hasLf = true;
-			}
-		}
+	private static (LocText Label, LineEndingCategory Kind) DetectLineEndingWithCategory(
+		ReadOnlySpan<byte> data, string? encodingName) {
+		LineEndingAccumulator acc = new();
+		acc.ScanChunk(data, encodingName);
+		return acc.FinalizeResult();
 	}
 
 	private static string? DetectBom(ReadOnlySpan<byte> data) {
@@ -471,7 +622,9 @@ public static class EncodingDetector {
 				"GB18030",
 				Math.Max(confidence, 0.9),
 				false,
-				LocText.Res(static () => Strings.DetGb18030Four));
+				LocText.Res(static () => Strings.DetGb18030Four),
+				LocText.Empty,
+				EncodingCategory.Legacy);
 		}
 
 		Encoding? gbk = GetEncodingOrNull("GBK") ?? GetEncodingOrNull(936);
@@ -482,7 +635,9 @@ public static class EncodingDetector {
 					"GB2312",
 					Math.Max(confidence, 0.85),
 					false,
-					LocText.Res(static () => Strings.DetGb2312));
+					LocText.Res(static () => Strings.DetGb2312),
+					LocText.Empty,
+					EncodingCategory.Legacy);
 			}
 
 			return new EncodingResult(
@@ -490,7 +645,9 @@ public static class EncodingDetector {
 				"GBK",
 				Math.Max(confidence, 0.9),
 				false,
-				LocText.Res(static () => Strings.DetGbk));
+				LocText.Res(static () => Strings.DetGbk),
+				LocText.Empty,
+				EncodingCategory.Legacy);
 		}
 
 		return new EncodingResult(
@@ -498,7 +655,9 @@ public static class EncodingDetector {
 			"GB18030",
 			confidence,
 			false,
-			LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)));
+			LocText.Res(() => Loc.Format(Strings.DetHeuristic, confidence)),
+			LocText.Empty,
+			EncodingCategory.Legacy);
 	}
 
 	private static EncodingResult? TryChineseFallbacks(ReadOnlySpan<byte> sample) {
@@ -531,7 +690,9 @@ public static class EncodingDetector {
 					display,
 					Math.Clamp(0.6 + (score / 180.0), 0.6, 0.95),
 					false,
-					LocText.Res(static () => Strings.DetChineseFallback));
+					LocText.Res(static () => Strings.DetChineseFallback),
+					LocText.Empty,
+					EncodingCategory.Legacy);
 			}
 		}
 
@@ -651,5 +812,172 @@ public static class EncodingDetector {
 		}
 
 		return score;
+	}
+
+	private struct LineEndingAccumulator {
+		private bool _hasCrlf;
+		private bool _hasLf;
+		private bool _hasCr;
+		private bool _pendingCr;
+
+		public readonly bool IsMixed => ((_hasCrlf ? 1 : 0) + (_hasLf ? 1 : 0) + (_hasCr ? 1 : 0)) > 1;
+
+		public void ScanChunk(ReadOnlySpan<byte> data, string? encodingName) {
+			switch (encodingName) {
+				case "UTF-16 LE":
+					ScanUtf16(data, isBigEndian: false);
+					break;
+				case "UTF-16 BE":
+					ScanUtf16(data, isBigEndian: true);
+					break;
+				case "UTF-32 LE":
+					ScanUtf32(data, isBigEndian: false);
+					break;
+				case "UTF-32 BE":
+					ScanUtf32(data, isBigEndian: true);
+					break;
+				default:
+					ScanSingleByte(data);
+					break;
+			}
+		}
+
+		public void ScanSingleByte(ReadOnlySpan<byte> data) {
+			int i = 0;
+			if (_pendingCr && !data.IsEmpty) {
+				if (data[0] == 0x0A) {
+					_hasCrlf = true;
+					i = 1;
+				} else {
+					_hasCr = true;
+				}
+
+				_pendingCr = false;
+			}
+
+			for (; i < data.Length; i++) {
+				byte b = data[i];
+				if (b == 0x0D) {
+					if (i + 1 < data.Length) {
+						if (data[i + 1] == 0x0A) {
+							_hasCrlf = true;
+							i++;
+						} else {
+							_hasCr = true;
+						}
+					} else {
+						_pendingCr = true;
+					}
+				} else if (b == 0x0A) {
+					_hasLf = true;
+				}
+			}
+		}
+
+		private void ScanUtf16(ReadOnlySpan<byte> data, bool isBigEndian) {
+			int i = 0;
+			if (_pendingCr && data.Length >= 2) {
+				ushort first = isBigEndian
+					? BinaryPrimitives.ReadUInt16BigEndian(data.Slice(0, 2))
+					: BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(0, 2));
+				if (first == '\n') {
+					_hasCrlf = true;
+					i = 2;
+				} else {
+					_hasCr = true;
+				}
+
+				_pendingCr = false;
+			}
+
+			for (; i + 1 < data.Length; i += 2) {
+				ushort unit = isBigEndian
+					? BinaryPrimitives.ReadUInt16BigEndian(data.Slice(i, 2))
+					: BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(i, 2));
+
+				if (unit == '\r') {
+					if (i + 3 < data.Length) {
+						ushort next = isBigEndian
+							? BinaryPrimitives.ReadUInt16BigEndian(data.Slice(i + 2, 2))
+							: BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(i + 2, 2));
+						if (next == '\n') {
+							_hasCrlf = true;
+							i += 2;
+						} else {
+							_hasCr = true;
+						}
+					} else {
+						_pendingCr = true;
+					}
+				} else if (unit == '\n') {
+					_hasLf = true;
+				}
+			}
+		}
+
+		private void ScanUtf32(ReadOnlySpan<byte> data, bool isBigEndian) {
+			int i = 0;
+			if (_pendingCr && data.Length >= 4) {
+				uint first = isBigEndian
+					? BinaryPrimitives.ReadUInt32BigEndian(data.Slice(0, 4))
+					: BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(0, 4));
+				if (first == '\n') {
+					_hasCrlf = true;
+					i = 4;
+				} else {
+					_hasCr = true;
+				}
+
+				_pendingCr = false;
+			}
+
+			for (; i + 3 < data.Length; i += 4) {
+				uint unit = isBigEndian
+					? BinaryPrimitives.ReadUInt32BigEndian(data.Slice(i, 4))
+					: BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(i, 4));
+
+				if (unit == '\r') {
+					if (i + 7 < data.Length) {
+						uint next = isBigEndian
+							? BinaryPrimitives.ReadUInt32BigEndian(data.Slice(i + 4, 4))
+							: BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(i + 4, 4));
+						if (next == '\n') {
+							_hasCrlf = true;
+							i += 4;
+						} else {
+							_hasCr = true;
+						}
+					} else {
+						_pendingCr = true;
+					}
+				} else if (unit == '\n') {
+					_hasLf = true;
+				}
+			}
+		}
+
+		public (LocText Label, LineEndingCategory Kind) FinalizeResult() {
+			if (_pendingCr) {
+				_hasCr = true;
+				_pendingCr = false;
+			}
+
+			int kinds = (_hasCrlf ? 1 : 0) + (_hasLf ? 1 : 0) + (_hasCr ? 1 : 0);
+			if (kinds == 0) {
+				return (LocText.Res(static () => Strings.LineEndingNone), LineEndingCategory.None);
+			}
+
+			if (kinds > 1) {
+				return (LocText.Res(static () => Strings.LineEndingMixed), LineEndingCategory.Warning);
+			}
+
+			if (_hasCrlf) {
+				return ("CRLF", LineEndingCategory.Normal);
+			}
+
+			return _hasLf
+				? ("LF", LineEndingCategory.Normal)
+				: ("CR", LineEndingCategory.Normal);
+		}
 	}
 }

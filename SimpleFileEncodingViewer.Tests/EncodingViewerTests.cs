@@ -29,6 +29,7 @@ public sealed class EncodingViewerTests {
 		EncodingResult crlf = EncodingDetector.DetectBytes("hello\r\nworld\r\n"u8);
 		Assert.Equal("ASCII", crlf.DisplayName.Resolve());
 		Assert.Equal("CRLF", crlf.LineEnding.Resolve());
+		Assert.Equal(LineEndingCategory.Normal, crlf.LineEndingKind);
 
 		EncodingResult lf = EncodingDetector.DetectBytes("hello\nworld\n"u8);
 		Assert.Equal("ASCII", lf.DisplayName.Resolve());
@@ -41,6 +42,7 @@ public sealed class EncodingViewerTests {
 		EncodingResult mixed = EncodingDetector.DetectBytes("hello\r\nworld\n"u8);
 		Assert.Equal("ASCII", mixed.DisplayName.Resolve());
 		Assert.Equal(Strings.LineEndingMixed, mixed.LineEnding.Resolve());
+		Assert.Equal(LineEndingCategory.Warning, mixed.LineEndingKind);
 	}
 
 	[Fact]
@@ -78,6 +80,70 @@ public sealed class EncodingViewerTests {
 	}
 
 	[Fact]
+	public void DetectBytes_Utf16WithoutBom_DetectsCrlfInsteadOfMixed() {
+		Encoding utf16LeNoBom = new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
+		byte[] leBytes = utf16LeNoBom.GetBytes("Alpha line one\r\nBeta line two\r\nGamma line three\r\n");
+		EncodingResult leResult = EncodingDetector.DetectBytes(leBytes);
+		Assert.Equal("UTF-16 LE", leResult.DisplayName.Resolve());
+		Assert.False(leResult.HasBom);
+		Assert.Equal("CRLF", leResult.LineEnding.Resolve());
+
+		Encoding utf16BeNoBom = new UnicodeEncoding(bigEndian: true, byteOrderMark: false);
+		byte[] beBytes = utf16BeNoBom.GetBytes("Alpha line one\r\nBeta line two\r\nGamma line three\r\n");
+		EncodingResult beResult = EncodingDetector.DetectBytes(beBytes);
+		Assert.Equal("UTF-16 BE", beResult.DisplayName.Resolve());
+		Assert.False(beResult.HasBom);
+		Assert.Equal("CRLF", beResult.LineEnding.Resolve());
+	}
+
+	[Fact]
+	public void DetectBytes_BinaryNulContent_MarkedAsBinary() {
+		byte[] binary = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52];
+		EncodingResult result = EncodingDetector.DetectBytes(binary);
+
+		Assert.True(result.IsBinary);
+		Assert.Equal(Strings.DetBinary, result.DisplayName.Resolve());
+	}
+
+	[Fact]
+	public void Detect_LargeFile_DetectsUtf8AndLineEndingBeyond64KbAndAcrossChunkBoundary() {
+		string tempDir = Path.Combine(Path.GetTempPath(), "sfev_large_" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(tempDir);
+
+		try {
+			// 1) Pure ASCII in first 64 KB, Chinese UTF-8 + mixed LF after 64 KB.
+			string mixedPath = Path.Combine(tempDir, "large_utf8_mixed.txt");
+			StringBuilder sb = new();
+			while (sb.Length < 70_000) {
+				sb.Append("0123456789abcdef0123456789abcdef\r\n");
+			}
+
+			sb.Append("后半段出现简体中文注释内容，确认不被误判为纯ASCII。\n");
+			File.WriteAllText(mixedPath, sb.ToString(), new UTF8Encoding(false));
+
+			EncodingResult mixedRes = EncodingDetector.Detect(mixedPath);
+			Assert.Equal("UTF-8", mixedRes.DisplayName.Resolve());
+			Assert.Equal(Strings.LineEndingMixed, mixedRes.LineEnding.Resolve());
+
+			// 2) CRLF split exactly across the 65536-byte chunk boundary (byte 65535 = '\r', byte 65536 = '\n').
+			string boundaryPath = Path.Combine(tempDir, "boundary_crlf.txt");
+			byte[] data = new byte[65_540];
+			Array.Fill(data, (byte)'a');
+			data[65_535] = (byte)'\r';
+			data[65_536] = (byte)'\n';
+			data[65_538] = (byte)'\r';
+			data[65_539] = (byte)'\n';
+			File.WriteAllBytes(boundaryPath, data);
+
+			EncodingResult boundaryRes = EncodingDetector.Detect(boundaryPath);
+			Assert.Equal("ASCII", boundaryRes.DisplayName.Resolve());
+			Assert.Equal("CRLF", boundaryRes.LineEnding.Resolve());
+		} finally {
+			Directory.Delete(tempDir, recursive: true);
+		}
+	}
+
+	[Fact]
 	public void DetectBytes_Utf8WithoutBom_AndTruncatedSampleBoundary() {
 		string text = string.Concat(Enumerable.Repeat("中文编码测试文本，包含多字节字符。\n", 20));
 		byte[] bytes = Encoding.UTF8.GetBytes(text);
@@ -87,7 +153,6 @@ public sealed class EncodingViewerTests {
 		Assert.False(full.HasBom);
 		Assert.Equal("LF", full.LineEnding.Resolve());
 
-		// Slice off 1 byte from the trailing 3-byte Chinese character to simulate a 64 KB sample boundary.
 		byte[] withoutNewline = Encoding.UTF8.GetBytes("中文编码测试文本，包含多字节字符。中文测试");
 		ReadOnlySpan<byte> truncated = withoutNewline.AsSpan(0, withoutNewline.Length - 1);
 		EncodingResult partial = EncodingDetector.DetectBytes(truncated, isTruncated: true);
@@ -101,8 +166,8 @@ public sealed class EncodingViewerTests {
 		EncodingResult rGb2312 = EncodingDetector.DetectBytes(gb2312Bytes);
 		Assert.Contains(rGb2312.DisplayName.Resolve(), new[] { "GB2312", "GBK" });
 		Assert.Equal("CRLF", rGb2312.LineEnding.Resolve());
+		Assert.Equal(EncodingCategory.Legacy, rGb2312.EncodingKind);
 
-		// Character '镕' (U+9555) is GBK-only (trail byte outside A1-FE).
 		byte[] gbkOnlyBytes = gbk.GetBytes("朱镕基编码测试，包含扩展汉字镕與堃以确认识别为GBK。\r\n");
 		EncodingResult rGbk = EncodingDetector.DetectBytes(gbkOnlyBytes);
 		Assert.Equal("GBK", rGbk.DisplayName.Resolve());
@@ -136,7 +201,7 @@ public sealed class EncodingViewerTests {
 	}
 
 	[Fact]
-	public async Task DirectoryScanner_Summary_And_ExcelExport_EndToEnd() {
+	public async Task DirectoryScanner_ParallelScan_BinaryFilter_IncludeIgnored_AndExport() {
 		string tempDir = Path.Combine(Path.GetTempPath(), "sfev_test_" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(tempDir);
 		Directory.CreateDirectory(Path.Combine(tempDir, "src"));
@@ -148,12 +213,20 @@ public sealed class EncodingViewerTests {
 			await File.WriteAllTextAsync(Path.Combine(tempDir, "src", "Program.cs"), "// 中文注释\r\nclass A {}\r\n", new UTF8Encoding(true));
 			await File.WriteAllTextAsync(Path.Combine(tempDir, "BIN", "ignored.cs"), "ignored", new UTF8Encoding(false));
 			await File.WriteAllBytesAsync(Path.Combine(tempDir, "src", "icon.png"), [0x89, 0x50, 0x4E, 0x47]);
+			// Unknown extension small binary file should be filtered out by NUL check.
+			await File.WriteAllBytesAsync(Path.Combine(tempDir, "src", "blob_noext"), [0x01, 0x02, 0x00, 0x00, 0xFF, 0xFE]);
 
 			FileTreeNode? root = await DirectoryScanner.ScanAsync(tempDir);
 			Assert.NotNull(root);
 			Assert.Equal(2, root.CountFiles());
+			Assert.Equal(2, root.FileCount);
 			Assert.DoesNotContain(root.Children, c => c.Name.Equals("BIN", StringComparison.OrdinalIgnoreCase));
 			Assert.DoesNotContain(root.Children, c => c.Name.Equals("empty_dir", StringComparison.OrdinalIgnoreCase));
+
+			FileTreeNode? rootWithIgnored = await DirectoryScanner.ScanAsync(tempDir, includeIgnoredDirectories: true);
+			Assert.NotNull(rootWithIgnored);
+			Assert.Equal(3, rootWithIgnored.CountFiles());
+			Assert.Contains(rootWithIgnored.Children, c => c.Name.Equals("BIN", StringComparison.OrdinalIgnoreCase));
 
 			FileTreeNode summary = EncodingSummaryBuilder.Build(root);
 			Assert.Equal(2, summary.Children.Count);
@@ -171,12 +244,15 @@ public sealed class EncodingViewerTests {
 	}
 
 	[Fact]
-	public void TreeFlatView_BulkReset_FiresSingleResetNotification() {
-		FileTreeNode root = new() { Name = "root", IsDirectory = true };
-		FileTreeNode sub = new() { Name = "sub", IsDirectory = true };
-		sub.Children.Add(new FileTreeNode { Name = "a.cs", IsDirectory = false });
-		sub.Children.Add(new FileTreeNode { Name = "b.cs", IsDirectory = false });
-		root.Children.Add(sub);
+	public void TreeFlatView_BulkReset_AndFiltering() {
+		FileTreeNode root = new() { Name = "root", FullPath = "C:\\root", IsDirectory = true };
+		FileTreeNode subA = new() { Name = "src", FullPath = "C:\\root\\src", IsDirectory = true };
+		FileTreeNode subB = new() { Name = "docs", FullPath = "C:\\root\\docs", IsDirectory = true };
+		subA.Children.Add(new FileTreeNode { Name = "a.cs", FullPath = "C:\\root\\src\\a.cs", EncodingDisplay = "UTF-8", LineEndingDisplay = "CRLF" });
+		subA.Children.Add(new FileTreeNode { Name = "b.cs", FullPath = "C:\\root\\src\\b.cs", EncodingDisplay = "GBK", LineEndingDisplay = "Mixed" });
+		subB.Children.Add(new FileTreeNode { Name = "readme.md", FullPath = "C:\\root\\docs\\readme.md", EncodingDisplay = "ASCII", LineEndingDisplay = "LF" });
+		root.Children.Add(subA);
+		root.Children.Add(subB);
 
 		TreeFlatView view = new();
 		int resetEvents = 0;
@@ -187,16 +263,59 @@ public sealed class EncodingViewerTests {
 		};
 
 		view.SetRoot(root);
-		Assert.Equal(4, view.Rows.Count);
+		Assert.Equal(6, view.Rows.Count);
 		Assert.Equal(1, resetEvents);
 
-		view.CollapseAll();
-		Assert.Equal(2, view.Rows.Count);
-		Assert.Equal(2, resetEvents);
+		view.SetFilter(null, "GBK", null);
+		Assert.True(view.HasActiveFilter);
+		Assert.Equal(1, view.MatchedFileCount);
+		// Includes root -> src -> b.cs (docs excluded).
+		Assert.Equal(["root", "src", "b.cs"], view.Rows.Select(r => r.Name).ToArray());
 
-		view.Toggle(sub);
-		Assert.Equal(4, view.Rows.Count);
-		Assert.Equal(3, resetEvents);
+		view.SetFilter("readme", null, "LF");
+		Assert.Equal(1, view.MatchedFileCount);
+		Assert.Equal(["root", "docs", "readme.md"], view.Rows.Select(r => r.Name).ToArray());
+
+		view.ClearFilter();
+		Assert.False(view.HasActiveFilter);
+		Assert.Equal(6, view.Rows.Count);
+	}
+
+	[Fact]
+	public void AppSettingsService_SaveAndLoad_SanitizesInvalidValues() {
+		string tempDir = Path.Combine(Path.GetTempPath(), "sfev_cfg_" + Guid.NewGuid().ToString("N"));
+		string cfgPath = Path.Combine(tempDir, "settings.json");
+
+		try {
+			AppSettings saved = new() {
+				Language = "zh-Hans",
+				ThemeMode = AppThemeMode.Dark,
+				WindowWidth = 1280,
+				WindowHeight = 760,
+				IsMaximized = true,
+				LastDirectory = "C:\\Demo",
+				IncludeIgnoredDirectories = true
+			};
+
+			AppSettingsService.SaveTo(cfgPath, saved);
+			AppSettings loaded = AppSettingsService.LoadFrom(cfgPath);
+
+			Assert.Equal("zh-Hans", loaded.Language);
+			Assert.Equal(AppThemeMode.Dark, loaded.ThemeMode);
+			Assert.Equal(1280, loaded.WindowWidth);
+			Assert.Equal(760, loaded.WindowHeight);
+			Assert.True(loaded.IsMaximized);
+			Assert.Equal("C:\\Demo", loaded.LastDirectory);
+			Assert.True(loaded.IncludeIgnoredDirectories);
+
+			// Out-of-range dimensions sanitize back to defaults.
+			AppSettingsService.SaveTo(cfgPath, new AppSettings { WindowWidth = 50, WindowHeight = 50 });
+			AppSettings sanitized = AppSettingsService.LoadFrom(cfgPath);
+			Assert.Equal(1120, sanitized.WindowWidth);
+			Assert.Equal(640, sanitized.WindowHeight);
+		} finally {
+			Directory.Delete(tempDir, recursive: true);
+		}
 	}
 
 	[Fact]

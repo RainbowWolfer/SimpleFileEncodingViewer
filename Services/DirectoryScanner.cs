@@ -26,14 +26,13 @@ public static class DirectoryScanner {
 	public static async Task<FileTreeNode?> ScanAsync(
 		string rootPath,
 		IProgress<(int scanned, string current)>? progress = null,
-		CancellationToken cancellationToken = default) {
+		CancellationToken cancellationToken = default,
+		bool includeIgnoredDirectories = false) {
 		if (!Directory.Exists(rootPath)) {
 			return null;
 		}
 
 		return await Task.Run(() => {
-			int scanned = 0;
-			long lastReportTick = 0;
 			string trimmed = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 			string rootName = Path.GetFileName(trimmed);
 			if (string.IsNullOrWhiteSpace(rootName)) {
@@ -46,16 +45,53 @@ public static class DirectoryScanner {
 				IsDirectory = true
 			};
 
-			BuildTree(root, progress, ref scanned, ref lastReportTick, cancellationToken);
+			List<MutableNode> pendingFiles = [];
+			CollectTreeStructure(root, includeIgnoredDirectories, pendingFiles, cancellationToken);
+
+			int scanned = 0;
+			long lastReportTick = 0;
+			ParallelOptions parallelOptions = new() {
+				CancellationToken = cancellationToken,
+				MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8)
+			};
+
+			Parallel.ForEach(pendingFiles, parallelOptions, fileNode => {
+				parallelOptions.CancellationToken.ThrowIfCancellationRequested();
+
+				EncodingResult result = EncodingDetector.Detect(fileNode.FullPath, parallelOptions.CancellationToken);
+				fileNode.IsBinary = result.IsBinary && !EncodingDetector.IsKnownTextExtensionOrName(fileNode.FullPath);
+				fileNode.EncodingDisplay = result.DisplayName;
+				fileNode.LineEndingDisplay = result.LineEnding;
+				fileNode.EncodingKind = result.EncodingKind;
+				fileNode.LineEndingKind = result.LineEndingKind;
+				fileNode.ConfidenceDisplay = result.Confidence <= 0
+					? ""
+					: result.HasBom
+						? "BOM"
+						: $"{result.Confidence:P0}";
+				fileNode.Detail = result.Detail;
+
+				int currentCount = Interlocked.Increment(ref scanned);
+				if (progress is not null) {
+					long now = Environment.TickCount64;
+					long previous = Interlocked.Read(ref lastReportTick);
+					if (currentCount == 1 || (now - previous) >= ProgressThrottleMs) {
+						if (Interlocked.CompareExchange(ref lastReportTick, now, previous) == previous) {
+							progress.Report((currentCount, fileNode.FullPath));
+						}
+					}
+				}
+			});
+
+			PruneAndCount(root);
 			return ToObservable(root);
 		}, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static void BuildTree(
+	private static void CollectTreeStructure(
 		MutableNode node,
-		IProgress<(int scanned, string current)>? progress,
-		ref int scanned,
-		ref long lastReportTick,
+		bool includeIgnoredDirectories,
+		List<MutableNode> pendingFiles,
 		CancellationToken cancellationToken) {
 		cancellationToken.ThrowIfCancellationRequested();
 
@@ -68,10 +104,12 @@ public static class DirectoryScanner {
 		} catch (UnauthorizedAccessException ex) {
 			Debug.WriteLine(ex);
 			node.Detail = LocText.Res(static () => Strings.DetNoAccess);
+			node.HasErrorDetail = true;
 			return;
 		} catch (IOException ex) {
 			Debug.WriteLine(ex);
 			node.Detail = LocText.Literal(ex.Message);
+			node.HasErrorDetail = true;
 			return;
 		}
 
@@ -79,7 +117,7 @@ public static class DirectoryScanner {
 			cancellationToken.ThrowIfCancellationRequested();
 
 			string name = Path.GetFileName(dir);
-			if (ShouldSkipDirectory(name)) {
+			if (!includeIgnoredDirectories && ShouldSkipDirectory(name)) {
 				continue;
 			}
 
@@ -89,9 +127,8 @@ public static class DirectoryScanner {
 				IsDirectory = true
 			};
 
-			BuildTree(child, progress, ref scanned, ref lastReportTick, cancellationToken);
-
-			if (child.Children.Count > 0) {
+			CollectTreeStructure(child, includeIgnoredDirectories, pendingFiles, cancellationToken);
+			if (child.Children.Count > 0 || child.HasErrorDetail) {
 				node.Children.Add(child);
 			}
 		}
@@ -103,30 +140,47 @@ public static class DirectoryScanner {
 				continue;
 			}
 
-			scanned++;
-			if (progress is not null) {
-				long now = Environment.TickCount64;
-				if (scanned == 1 || (now - lastReportTick) >= ProgressThrottleMs) {
-					lastReportTick = now;
-					progress.Report((scanned, file));
-				}
-			}
-
-			EncodingResult result = EncodingDetector.Detect(file);
-			node.Children.Add(new MutableNode {
+			MutableNode fileNode = new() {
 				Name = Path.GetFileName(file),
 				FullPath = file,
-				IsDirectory = false,
-				EncodingDisplay = result.DisplayName,
-				LineEndingDisplay = result.LineEnding,
-				ConfidenceDisplay = result.Confidence <= 0
-					? ""
-					: result.HasBom
-						? "BOM"
-						: $"{result.Confidence:P0}",
-				Detail = result.Detail
-			});
+				IsDirectory = false
+			};
+			node.Children.Add(fileNode);
+			pendingFiles.Add(fileNode);
 		}
+	}
+
+	private static int PruneAndCount(MutableNode node) {
+		if (!node.IsDirectory) {
+			return node.IsBinary ? 0 : 1;
+		}
+
+		int totalFiles = 0;
+		for (int i = node.Children.Count - 1; i >= 0; i--) {
+			MutableNode child = node.Children[i];
+			if (!child.IsDirectory) {
+				if (child.IsBinary) {
+					node.Children.RemoveAt(i);
+				} else {
+					totalFiles++;
+				}
+			} else {
+				int subFiles = PruneAndCount(child);
+				if (subFiles == 0 && !child.HasErrorDetail) {
+					node.Children.RemoveAt(i);
+				} else {
+					totalFiles += subFiles;
+				}
+			}
+		}
+
+		node.FileCount = totalFiles;
+		if (!node.HasErrorDetail && totalFiles > 0) {
+			int count = totalFiles;
+			node.Detail = LocText.Res(() => Loc.Format(Strings.SummaryTotalFiles, count));
+		}
+
+		return totalFiles;
 	}
 
 	private static FileTreeNode ToObservable(MutableNode source) {
@@ -134,6 +188,9 @@ public static class DirectoryScanner {
 			Name = source.Name,
 			FullPath = source.FullPath,
 			IsDirectory = source.IsDirectory,
+			FileCount = source.FileCount,
+			EncodingKind = source.IsDirectory ? EncodingCategory.Folder : source.EncodingKind,
+			LineEndingKind = source.IsDirectory ? LineEndingCategory.None : source.LineEndingKind,
 			EncodingDisplayText = source.EncodingDisplay,
 			LineEndingDisplayText = source.LineEndingDisplay,
 			ConfidenceDisplay = source.ConfidenceDisplay,
@@ -153,6 +210,11 @@ public static class DirectoryScanner {
 		public string Name { get; init; } = "";
 		public string FullPath { get; init; } = "";
 		public bool IsDirectory { get; init; }
+		public bool IsBinary { get; set; }
+		public bool HasErrorDetail { get; set; }
+		public int FileCount { get; set; }
+		public EncodingCategory EncodingKind { get; set; }
+		public LineEndingCategory LineEndingKind { get; set; }
 		public LocText EncodingDisplay { get; set; } = LocText.Empty;
 		public LocText LineEndingDisplay { get; set; } = LocText.Empty;
 		public string ConfidenceDisplay { get; set; } = "";

@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Microsoft.Win32;
 using SimpleFileEncodingViewer.Helpers;
@@ -15,25 +17,72 @@ public partial class MainWindow : Window {
 	private readonly TreeFlatView _flatView = new();
 	private readonly string? _initialDirectory;
 	private CancellationTokenSource? _cts;
+	private SummaryWindow? _summaryWindow;
 	private Func<string> _statusText = () => Strings.StatusReady;
 	private Func<string> _emptyText = () => Strings.EmptyNotLoaded;
-	private bool _suppressLanguageComboEvent;
+	private int _totalFileCount;
+	private bool _suppressUiEvents;
 	private bool _isScanning;
 	private bool _isExporting;
 
 	public MainWindow(string? initialDirectory = null) {
 		InitializeComponent();
 		WindowIconHelper.ApplyCrispIcon(this);
+		ThemeManager.ApplyWindowTitleBarTheme(this);
 
 		_initialDirectory = initialDirectory;
 		FileGrid.ItemsSource = _flatView.Rows;
+
+		RestoreSettings();
 		InitLanguageCombo();
+		InitThemeCombo();
+		RebuildFilterOptions(null);
+
 		Loc.LanguageChanged += OnLanguageChanged;
 		Loaded += OnLoaded;
+		Closing += OnClosing;
 		Closed += OnClosed;
 
 		RefreshDynamicText();
 		UpdateActionButtons();
+	}
+
+	private void RestoreSettings() {
+		AppSettings settings = AppSettingsService.Current;
+		Width = Math.Clamp(settings.WindowWidth, MinWidth, SystemParameters.VirtualScreenWidth);
+		Height = Math.Clamp(settings.WindowHeight, MinHeight, SystemParameters.VirtualScreenHeight);
+		if (settings.IsMaximized) {
+			WindowState = WindowState.Maximized;
+		}
+
+		_suppressUiEvents = true;
+		IncludeIgnoredCheckBox.IsChecked = settings.IncludeIgnoredDirectories;
+		if (string.IsNullOrWhiteSpace(_initialDirectory) && !string.IsNullOrWhiteSpace(settings.LastDirectory)) {
+			PathBox.Text = settings.LastDirectory;
+		}
+
+		_suppressUiEvents = false;
+	}
+
+	private void PersistSettings() {
+		AppSettings settings = AppSettingsService.Current;
+		settings.Language = Loc.CurrentLanguage;
+		settings.ThemeMode = ThemeManager.CurrentMode;
+		settings.IncludeIgnoredDirectories = IncludeIgnoredCheckBox.IsChecked == true;
+		settings.IsMaximized = WindowState == WindowState.Maximized;
+
+		Rect bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+		if (bounds.Width >= MinWidth && bounds.Height >= MinHeight) {
+			settings.WindowWidth = bounds.Width;
+			settings.WindowHeight = bounds.Height;
+		}
+
+		string path = PathBox.Text.Trim().Trim('"');
+		if (!string.IsNullOrWhiteSpace(path)) {
+			settings.LastDirectory = path;
+		}
+
+		AppSettingsService.Save();
 	}
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
@@ -43,6 +92,8 @@ public partial class MainWindow : Window {
 		}
 	}
 
+	private void OnClosing(object? sender, CancelEventArgs e) => PersistSettings();
+
 	private void OnClosed(object? sender, EventArgs e) {
 		Loc.LanguageChanged -= OnLanguageChanged;
 		_cts?.Cancel();
@@ -51,11 +102,24 @@ public partial class MainWindow : Window {
 	}
 
 	private void InitLanguageCombo() {
-		_suppressLanguageComboEvent = true;
+		_suppressUiEvents = true;
 		LanguageCombo.ItemsSource = Loc.SupportedLanguages;
 		LanguageCombo.DisplayMemberPath = nameof(LanguageOption.NativeName);
 		LanguageCombo.SelectedItem = Loc.CurrentOption;
-		_suppressLanguageComboEvent = false;
+		_suppressUiEvents = false;
+	}
+
+	private void InitThemeCombo() {
+		_suppressUiEvents = true;
+		ThemeOption[] options = [
+			new(AppThemeMode.System, Strings.ThemeAuto),
+			new(AppThemeMode.Light, Strings.ThemeLight),
+			new(AppThemeMode.Dark, Strings.ThemeDark)
+		];
+		ThemeCombo.ItemsSource = options;
+		ThemeCombo.DisplayMemberPath = nameof(ThemeOption.Label);
+		ThemeCombo.SelectedItem = options.FirstOrDefault(o => o.Mode == ThemeManager.CurrentMode) ?? options[0];
+		_suppressUiEvents = false;
 	}
 
 	private void OnLanguageChanged() {
@@ -68,10 +132,15 @@ public partial class MainWindow : Window {
 
 	private void ApplyLanguageChanged() {
 		SyncLanguageComboSelection();
-		RefreshDynamicText();
+		InitThemeCombo();
 		if (_flatView.Root is FileTreeNode root) {
 			FileTreeNode.NotifyCultureChangedRecursive(root);
+			RebuildFilterOptions(root, preserveSelection: true);
+		} else {
+			RebuildFilterOptions(null);
 		}
+
+		RefreshDynamicText();
 	}
 
 	private void SyncLanguageComboSelection() {
@@ -79,9 +148,9 @@ public partial class MainWindow : Window {
 			return;
 		}
 
-		_suppressLanguageComboEvent = true;
+		_suppressUiEvents = true;
 		LanguageCombo.SelectedItem = Loc.CurrentOption;
-		_suppressLanguageComboEvent = false;
+		_suppressUiEvents = false;
 	}
 
 	private void SetStatus(Func<string> text) {
@@ -100,12 +169,81 @@ public partial class MainWindow : Window {
 	}
 
 	private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) {
-		if (_suppressLanguageComboEvent) {
+		if (_suppressUiEvents) {
 			return;
 		}
 
 		if (LanguageCombo.SelectedItem is LanguageOption option) {
 			Loc.SetLanguage(option.Code);
+			AppSettingsService.Current.Language = option.Code;
+			AppSettingsService.Save();
+		}
+	}
+
+	private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		if (_suppressUiEvents) {
+			return;
+		}
+
+		if (ThemeCombo.SelectedItem is ThemeOption option) {
+			ThemeManager.Apply(option.Mode);
+			AppSettingsService.Current.ThemeMode = option.Mode;
+			AppSettingsService.Save();
+		}
+	}
+
+	private void IncludeIgnoredCheckBox_Changed(object sender, RoutedEventArgs e) {
+		if (_suppressUiEvents) {
+			return;
+		}
+
+		AppSettingsService.Current.IncludeIgnoredDirectories = IncludeIgnoredCheckBox.IsChecked == true;
+		AppSettingsService.Save();
+	}
+
+	private void Window_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.F5 && !_isScanning && !_isExporting) {
+			string path = PathBox.Text.Trim().Trim('"');
+			if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path)) {
+				e.Handled = true;
+				_ = ScanAsync(path);
+			}
+
+			return;
+		}
+
+		if (e.Key == Key.Escape) {
+			if (_isScanning) {
+				e.Handled = true;
+				_cts?.Cancel();
+			} else if (_flatView.HasActiveFilter) {
+				e.Handled = true;
+				ResetFilters();
+			}
+
+			return;
+		}
+
+		if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control) {
+			switch (e.Key) {
+				case Key.F:
+					e.Handled = true;
+					_ = FilterBox.Focus();
+					FilterBox.SelectAll();
+					break;
+				case Key.O when !_isScanning && !_isExporting:
+					e.Handled = true;
+					Browse_Click(sender, e);
+					break;
+				case Key.E when !_isScanning && !_isExporting && _flatView.Root is not null:
+					e.Handled = true;
+					Export_Click(sender, e);
+					break;
+				case Key.C when Keyboard.FocusedElement is not TextBoxBase && FileGrid.SelectedItem is FileTreeNode selectedNode:
+					e.Handled = true;
+					FileNodeActions.CopyPath(selectedNode);
+					break;
+			}
 		}
 	}
 
@@ -113,6 +251,11 @@ public partial class MainWindow : Window {
 		OpenFolderDialog dialog = new() {
 			Title = Strings.BrowseDialogTitle
 		};
+
+		string current = PathBox.Text.Trim().Trim('"');
+		if (!string.IsNullOrWhiteSpace(current) && Directory.Exists(current)) {
+			dialog.InitialDirectory = current;
+		}
 
 		if (dialog.ShowDialog(this) == true) {
 			PathBox.Text = dialog.FolderName;
@@ -197,6 +340,114 @@ public partial class MainWindow : Window {
 
 	private void CollapseAll_Click(object sender, RoutedEventArgs e) => _flatView.CollapseAll();
 
+	private void Filter_Changed(object sender, TextChangedEventArgs e) {
+		if (!_suppressUiEvents) {
+			ApplyFilters();
+		}
+	}
+
+	private void FilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		if (!_suppressUiEvents) {
+			ApplyFilters();
+		}
+	}
+
+	private void ClearFilter_Click(object sender, RoutedEventArgs e) => ResetFilters();
+
+	private void ResetFilters() {
+		_suppressUiEvents = true;
+		FilterBox.Text = "";
+		if (EncodingFilterCombo.Items.Count > 0) {
+			EncodingFilterCombo.SelectedIndex = 0;
+		}
+
+		if (LineEndingFilterCombo.Items.Count > 0) {
+			LineEndingFilterCombo.SelectedIndex = 0;
+		}
+
+		_suppressUiEvents = false;
+		ApplyFilters();
+	}
+
+	private void ApplyFilters() {
+		string? encoding = (EncodingFilterCombo.SelectedItem as FilterOption)?.Value;
+		string? lineEnding = (LineEndingFilterCombo.SelectedItem as FilterOption)?.Value;
+		_flatView.SetFilter(FilterBox.Text, encoding, lineEnding);
+
+		ClearFilterButton.Visibility = _flatView.HasActiveFilter ? Visibility.Visible : Visibility.Collapsed;
+
+		if (_flatView.Root is null || _totalFileCount == 0) {
+			return;
+		}
+
+		if (_flatView.HasActiveFilter) {
+			int matched = _flatView.MatchedFileCount;
+			int total = _totalFileCount;
+			SetStatus(() => Loc.Format(Strings.StatusFiltered, matched, total));
+			if (matched == 0) {
+				SetEmpty(() => Strings.EmptyNoFilterMatch);
+				EmptyHint.Visibility = Visibility.Visible;
+			} else {
+				EmptyHint.Visibility = Visibility.Collapsed;
+			}
+		} else {
+			int total = _totalFileCount;
+			SetStatus(() => Loc.Format(Strings.StatusDone, total));
+			EmptyHint.Visibility = Visibility.Collapsed;
+		}
+	}
+
+	private void RebuildFilterOptions(FileTreeNode? root, bool preserveSelection = false) {
+		string? prevEncoding = preserveSelection ? (EncodingFilterCombo.SelectedItem as FilterOption)?.Value : null;
+		string? prevLineEnding = preserveSelection ? (LineEndingFilterCombo.SelectedItem as FilterOption)?.Value : null;
+
+		HashSet<string> encodings = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> lineEndings = new(StringComparer.OrdinalIgnoreCase);
+		if (root is not null) {
+			CollectDistinctValues(root, encodings, lineEndings);
+		}
+
+		List<FilterOption> encodingOptions = [new(null, Strings.FilterEncodingAll)];
+		foreach (string enc in encodings.OrderBy(static s => s, StringComparer.OrdinalIgnoreCase)) {
+			encodingOptions.Add(new(enc, enc));
+		}
+
+		List<FilterOption> lineEndingOptions = [new(null, Strings.FilterLineEndingAll)];
+		foreach (string le in lineEndings.OrderBy(static s => s, StringComparer.OrdinalIgnoreCase)) {
+			lineEndingOptions.Add(new(le, le));
+		}
+
+		_suppressUiEvents = true;
+		EncodingFilterCombo.ItemsSource = encodingOptions;
+		EncodingFilterCombo.DisplayMemberPath = nameof(FilterOption.Label);
+		EncodingFilterCombo.SelectedItem = encodingOptions.FirstOrDefault(o => string.Equals(o.Value, prevEncoding, StringComparison.OrdinalIgnoreCase))
+			?? encodingOptions[0];
+
+		LineEndingFilterCombo.ItemsSource = lineEndingOptions;
+		LineEndingFilterCombo.DisplayMemberPath = nameof(FilterOption.Label);
+		LineEndingFilterCombo.SelectedItem = lineEndingOptions.FirstOrDefault(o => string.Equals(o.Value, prevLineEnding, StringComparison.OrdinalIgnoreCase))
+			?? lineEndingOptions[0];
+		_suppressUiEvents = false;
+	}
+
+	private static void CollectDistinctValues(FileTreeNode node, HashSet<string> encodings, HashSet<string> lineEndings) {
+		if (!node.IsDirectory) {
+			if (!string.IsNullOrWhiteSpace(node.EncodingDisplay)) {
+				encodings.Add(node.EncodingDisplay);
+			}
+
+			if (!string.IsNullOrWhiteSpace(node.LineEndingDisplay)) {
+				lineEndings.Add(node.LineEndingDisplay);
+			}
+
+			return;
+		}
+
+		foreach (FileTreeNode child in node.Children) {
+			CollectDistinctValues(child, encodings, lineEndings);
+		}
+	}
+
 	private void Summary_Click(object sender, RoutedEventArgs e) {
 		if (_flatView.Root is null) {
 			MessageBox.Show(this, Strings.MsgScanFirst, Strings.MsgInfo,
@@ -204,9 +455,21 @@ public partial class MainWindow : Window {
 			return;
 		}
 
+		if (_summaryWindow is not null) {
+			_summaryWindow.UpdateRoot(_flatView.Root);
+			if (_summaryWindow.WindowState == WindowState.Minimized) {
+				_summaryWindow.WindowState = WindowState.Normal;
+			}
+
+			_ = _summaryWindow.Activate();
+			return;
+		}
+
 		SummaryWindow window = new(_flatView.Root) {
 			Owner = this
 		};
+		window.Closed += (_, _) => _summaryWindow = null;
+		_summaryWindow = window;
 		window.Show();
 	}
 
@@ -233,14 +496,18 @@ public partial class MainWindow : Window {
 			return;
 		}
 
+		Func<string> previousStatus = _statusText;
 		_isExporting = true;
+		SetStatus(() => Strings.StatusExporting);
 		UpdateActionButtons();
 		try {
 			await ExcelExportService.ExportAsync(dialog.FileName, root).ConfigureAwait(true);
+			SetStatus(previousStatus);
 			MessageBox.Show(this, Loc.Format(Strings.ExportSuccess, dialog.FileName), Strings.MsgInfo,
 				MessageBoxButton.OK, MessageBoxImage.Information);
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
+			SetStatus(previousStatus);
 			MessageBox.Show(this, ex.Message, Strings.ExportFailed,
 				MessageBoxButton.OK, MessageBoxImage.Error);
 		} finally {
@@ -295,9 +562,21 @@ public partial class MainWindow : Window {
 		_cts = new CancellationTokenSource();
 		CancellationToken token = _cts.Token;
 
+		bool includeIgnored = IncludeIgnoredCheckBox.IsChecked == true;
+		AppSettingsService.Current.LastDirectory = rootPath;
+		AppSettingsService.Save();
+
 		_isScanning = true;
+		_totalFileCount = 0;
+		_flatView.ClearFilter();
 		_flatView.SetRoot(null);
+		RebuildFilterOptions(null);
+		ClearFilterButton.Visibility = Visibility.Collapsed;
+		_suppressUiEvents = true;
+		FilterBox.Text = "";
+		_suppressUiEvents = false;
 		UpdateActionButtons();
+
 		EmptyHint.Visibility = Visibility.Collapsed;
 		SetStatus(() => Strings.StatusScanning);
 
@@ -308,7 +587,7 @@ public partial class MainWindow : Window {
 		});
 
 		try {
-			FileTreeNode? root = await DirectoryScanner.ScanAsync(rootPath, progress, token).ConfigureAwait(true);
+			FileTreeNode? root = await DirectoryScanner.ScanAsync(rootPath, progress, token, includeIgnored).ConfigureAwait(true);
 			if (token.IsCancellationRequested) {
 				SetStatus(() => Strings.StatusCancelled);
 				SetEmpty(() => Strings.EmptyCancelled);
@@ -324,13 +603,20 @@ public partial class MainWindow : Window {
 			}
 
 			_flatView.SetRoot(root);
-			int fileCount = root.CountFiles();
-			if (fileCount == 0) {
+			_totalFileCount = root.CountFiles();
+			RebuildFilterOptions(root);
+
+			if (_summaryWindow is not null) {
+				_summaryWindow.UpdateRoot(root);
+			}
+
+			if (_totalFileCount == 0) {
 				SetStatus(() => Strings.StatusNoneFound);
 				SetEmpty(() => Strings.EmptyNoneFound);
 				EmptyHint.Visibility = Visibility.Visible;
 			} else {
-				SetStatus(() => Loc.Format(Strings.StatusDone, fileCount));
+				int count = _totalFileCount;
+				SetStatus(() => Loc.Format(Strings.StatusDone, count));
 				EmptyHint.Visibility = Visibility.Collapsed;
 			}
 		} catch (OperationCanceledException) {
@@ -349,17 +635,33 @@ public partial class MainWindow : Window {
 
 	private void UpdateActionButtons() {
 		bool busy = _isScanning || _isExporting;
-		bool hasResult = _flatView.Root is not null;
+		bool hasResult = _flatView.Root is not null && _totalFileCount > 0;
 
 		BrowseButton.IsEnabled = !busy;
+		ScanButton.Visibility = _isScanning ? Visibility.Collapsed : Visibility.Visible;
 		ScanButton.IsEnabled = !busy;
+		CancelButton.Visibility = _isScanning ? Visibility.Visible : Visibility.Collapsed;
 		CancelButton.IsEnabled = _isScanning;
-		PathBox.IsEnabled = !busy;
-		LanguageCombo.IsEnabled = !busy;
 
+		PathBox.IsEnabled = !busy;
+		ThemeCombo.IsEnabled = !busy;
+		LanguageCombo.IsEnabled = !busy;
+		IncludeIgnoredCheckBox.IsEnabled = !busy;
+
+		FilterBox.IsEnabled = !busy && hasResult;
+		EncodingFilterCombo.IsEnabled = !busy && hasResult;
+		LineEndingFilterCombo.IsEnabled = !busy && hasResult;
 		ExpandAllButton.IsEnabled = !busy && hasResult;
 		CollapseAllButton.IsEnabled = !busy && hasResult;
 		SummaryButton.IsEnabled = !busy && hasResult;
 		ExportButton.IsEnabled = !busy && hasResult;
+	}
+
+	private sealed record ThemeOption(AppThemeMode Mode, string Label) {
+		public override string ToString() => Label;
+	}
+
+	private sealed record FilterOption(string? Value, string Label) {
+		public override string ToString() => Label;
 	}
 }

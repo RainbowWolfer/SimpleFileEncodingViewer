@@ -7,15 +7,25 @@ namespace SimpleFileEncodingViewer.Services;
 
 /// <summary>
 /// Flattens a hierarchical tree into rows visible in a DataGrid,
-/// respecting each directory node's IsExpanded state with single-notification bulk resets.
+/// supporting filtering and single-notification bulk resets.
 /// </summary>
 public sealed class TreeFlatView {
 	private readonly BulkObservableCollection<FileTreeNode> _rows = [];
 	private FileTreeNode? _root;
+	private string? _searchText;
+	private string? _encodingFilter;
+	private string? _lineEndingFilter;
 
 	public ObservableCollection<FileTreeNode> Rows => _rows;
 
 	public FileTreeNode? Root => _root;
+
+	public int MatchedFileCount { get; private set; }
+
+	public bool HasActiveFilter =>
+		!string.IsNullOrWhiteSpace(_searchText)
+		|| !string.IsNullOrWhiteSpace(_encodingFilter)
+		|| !string.IsNullOrWhiteSpace(_lineEndingFilter);
 
 	public void SetRoot(FileTreeNode? root) {
 		_root = root;
@@ -27,14 +37,37 @@ public sealed class TreeFlatView {
 		Rebuild();
 	}
 
+	public void SetFilter(string? searchText, string? encodingFilter, string? lineEndingFilter) {
+		_searchText = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
+		_encodingFilter = string.IsNullOrWhiteSpace(encodingFilter) ? null : encodingFilter;
+		_lineEndingFilter = string.IsNullOrWhiteSpace(lineEndingFilter) ? null : lineEndingFilter;
+		Rebuild();
+	}
+
+	public void ClearFilter() {
+		_searchText = null;
+		_encodingFilter = null;
+		_lineEndingFilter = null;
+		Rebuild();
+	}
+
 	public void Rebuild() {
 		if (_root is null) {
+			MatchedFileCount = 0;
 			_rows.ResetWith([]);
 			return;
 		}
 
 		List<FileTreeNode> visible = [];
-		AppendVisible(_root, visible);
+		if (HasActiveFilter) {
+			int matched = 0;
+			AppendFiltered(_root, visible, ref matched);
+			MatchedFileCount = matched;
+		} else {
+			AppendVisible(_root, visible);
+			MatchedFileCount = _root.CountFiles();
+		}
+
 		_rows.ResetWith(visible);
 	}
 
@@ -85,6 +118,52 @@ public sealed class TreeFlatView {
 		foreach (FileTreeNode child in node.Children) {
 			AppendVisible(child, target);
 		}
+	}
+
+	private bool AppendFiltered(FileTreeNode node, List<FileTreeNode> target, ref int matchedFiles) {
+		if (!node.IsDirectory) {
+			if (!MatchesFile(node)) {
+				return false;
+			}
+
+			target.Add(node);
+			matchedFiles++;
+			return true;
+		}
+
+		int insertIndex = target.Count;
+		bool anyMatched = false;
+		foreach (FileTreeNode child in node.Children) {
+			if (AppendFiltered(child, target, ref matchedFiles)) {
+				anyMatched = true;
+			}
+		}
+
+		if (anyMatched) {
+			target.Insert(insertIndex, node);
+		}
+
+		return anyMatched;
+	}
+
+	private bool MatchesFile(FileTreeNode file) {
+		if (_encodingFilter is not null &&
+			!string.Equals(file.EncodingDisplay, _encodingFilter, StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
+
+		if (_lineEndingFilter is not null &&
+			!string.Equals(file.LineEndingDisplay, _lineEndingFilter, StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
+
+		if (_searchText is not null &&
+			!file.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase) &&
+			!file.FullPath.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
+
+		return true;
 	}
 
 	private static void SetExpandedRecursive(FileTreeNode node, bool expanded) {

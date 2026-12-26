@@ -1,14 +1,15 @@
 # Simple File Encoding Viewer
 
-A lightweight Windows WPF utility for scanning folders to inspect text file encodings and line endings in a hierarchical tree view.
+A lightweight, read-only Windows WPF utility for scanning folders to inspect text file encodings and line endings in a hierarchical tree view.
 
 ## Features
 
-- **Encoding Detection**: Identifies BOM (`UTF-8 BOM`, `UTF-16 LE/BE`, `UTF-32 LE/BE`), `ASCII`, `UTF-8`, Chinese encodings (`GB2312`, `GBK`, `GB18030`, `Big5`), and other common charsets with heuristic confidence.
-- **Line Ending Analysis**: Detects `CRLF`, `LF`, `CR`, `Mixed`, and `None` across single-byte, UTF-16, and UTF-32 files.
-- **Summary View**: Groups scanned files by encoding and line ending in a dedicated summary window.
-- **Excel Export**: Exports both the hierarchical file list and grouped summary to an `.xlsx` workbook asynchronously.
-- **Quick Workflow**: Supports drag-and-drop folders, pressing `Enter` in the path box, command-line folder arguments, Windows Explorer context menu integration (via installer), and instant English / Simplified Chinese switching.
+- **Accurate Encoding Detection**: Identifies BOM (`UTF-8 BOM`, `UTF-16 LE/BE`, `UTF-32 LE/BE`), `ASCII`, `UTF-8`, UTF-16 without BOM, Chinese encodings (`GB2312`, `GBK`, `GB18030`, `Big5`), and other common charsets — with full-file streaming beyond 64 KB and NUL-byte binary filtering.
+- **Line Ending Analysis**: Detects `CRLF`, `LF`, `CR`, `Mixed`, and `None` across single-byte, UTF-16 (with or without BOM), and UTF-32 files, highlighting anomalies (`Mixed`, legacy encodings, read errors) with semantic colors.
+- **Fast Parallel Scan & Live Filtering**: Bounded multi-core directory scanning with real-time filtering by file name/path (`Ctrl+F`), encoding, and line ending, plus an optional toggle to include normally ignored build directories (`bin`, `obj`, `node_modules`, `.git`, etc.).
+- **Summary View & Async Excel Export**: Live-synced grouped summary window and asynchronous `.xlsx` workbook export.
+- **Light / Dark / System Theme & Persistence**: Native Windows dark title bar support, instant English / Simplified Chinese switching, and saved preferences (`%LocalAppData%\RainbowWolfer\SimpleFileEncodingViewer\settings.json`).
+- **Quick Workflow**: Drag-and-drop folders, command-line folder launch, Explorer context menu integration (via installer), and keyboard shortcuts (`F5`, `Esc`, `Ctrl+F`, `Ctrl+O`, `Ctrl+E`, `Ctrl+C`).
 
 ## Requirements
 

@@ -9,7 +9,7 @@ namespace SimpleFileEncodingViewer;
 
 public partial class SummaryWindow : Window {
 	private readonly TreeFlatView _flatView = new();
-	private readonly FileTreeNode _scanRoot;
+	private FileTreeNode _scanRoot;
 	private int _encodingGroupCount;
 	private int _lineEndingGroupCount;
 	private int _fileCount;
@@ -17,12 +17,19 @@ public partial class SummaryWindow : Window {
 	public SummaryWindow(FileTreeNode scanRoot) {
 		InitializeComponent();
 		WindowIconHelper.ApplyCrispIcon(this);
+		ThemeManager.ApplyWindowTitleBarTheme(this);
 
 		_scanRoot = scanRoot;
 		SummaryGrid.ItemsSource = _flatView.Rows;
 		RebuildTree();
 		Loc.LanguageChanged += OnLanguageChanged;
 		Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
+		RefreshDynamicText();
+	}
+
+	public void UpdateRoot(FileTreeNode scanRoot) {
+		_scanRoot = scanRoot;
+		RebuildTree();
 		RefreshDynamicText();
 	}
 

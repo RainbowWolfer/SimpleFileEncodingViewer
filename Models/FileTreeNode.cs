@@ -6,6 +6,20 @@ using SimpleFileEncodingViewer.Localization;
 
 namespace SimpleFileEncodingViewer.Models;
 
+public enum EncodingCategory {
+	Normal = 0,
+	Legacy = 1,
+	Warning = 2,
+	Error = 3,
+	Folder = 4
+}
+
+public enum LineEndingCategory {
+	None = 0,
+	Normal = 1,
+	Warning = 2
+}
+
 public sealed class FileTreeNode : INotifyPropertyChanged {
 	private LocText _encodingDisplay = LocText.Empty;
 	private LocText _lineEndingDisplay = LocText.Empty;
@@ -17,6 +31,9 @@ public sealed class FileTreeNode : INotifyPropertyChanged {
 	public string Name { get; init; } = "";
 	public string FullPath { get; init; } = "";
 	public bool IsDirectory { get; init; }
+	public int FileCount { get; set; }
+	public EncodingCategory EncodingKind { get; set; }
+	public LineEndingCategory LineEndingKind { get; set; }
 	public FileTreeNode? Parent { get; set; }
 
 	public int Depth {

@@ -1,14 +1,22 @@
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
 using SimpleFileEncodingViewer.Localization;
+using SimpleFileEncodingViewer.Services;
 
 namespace SimpleFileEncodingViewer;
 
 public partial class App : Application {
 	protected override void OnStartup(StartupEventArgs e) {
 		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-		Loc.Initialize(Loc.English);
+
+		AppSettings settings = AppSettingsService.Load();
+		string initialLanguage = string.IsNullOrWhiteSpace(settings.Language)
+			? CultureInfo.InstalledUICulture.Name
+			: settings.Language;
+		Loc.Initialize(initialLanguage);
+		ThemeManager.Initialize(settings.ThemeMode);
 
 #if DEBUG
 		StartMcpProbes();
@@ -23,6 +31,7 @@ public partial class App : Application {
 	}
 
 	protected override void OnExit(ExitEventArgs e) {
+		ThemeManager.Shutdown();
 #if DEBUG
 		StopMcpProbes();
 #endif
