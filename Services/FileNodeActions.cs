@@ -1,114 +1,79 @@
-using SimpleFileEncodingViewer.Localization;
-using SimpleFileEncodingViewer.Models;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using SimpleFileEncodingViewer.Localization;
+using SimpleFileEncodingViewer.Models;
 
 namespace SimpleFileEncodingViewer.Services;
 
-public static class FileNodeActions
-{
+public static class FileNodeActions {
 	public static bool HasUsablePath(FileTreeNode? node) =>
 		node is not null && !string.IsNullOrWhiteSpace(node.FullPath);
 
-	public static void CopyPath(FileTreeNode node)
-	{
-		if (!HasUsablePath(node))
-		{
+	public static void CopyPath(FileTreeNode node) {
+		if (!HasUsablePath(node)) {
 			return;
 		}
 
-		try
-		{
+		try {
 			Clipboard.SetText(node.FullPath);
-		}
-		catch (Exception ex)
-		{
+		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 		}
-
 	}
 
-	public static void CopyName(FileTreeNode node)
-	{
-		if (string.IsNullOrEmpty(node.Name))
-		{
+	public static void CopyName(FileTreeNode node) {
+		if (string.IsNullOrEmpty(node.Name)) {
 			return;
 		}
 
-		try
-		{
+		try {
 			Clipboard.SetText(node.Name);
-		}
-		catch (Exception ex)
-		{
+		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 		}
 	}
 
-	public static void Open(FileTreeNode node, Window owner)
-	{
-		if (!HasUsablePath(node))
-		{
+	public static void Open(FileTreeNode node, Window owner) {
+		if (!HasUsablePath(node)) {
 			return;
 		}
 
-		try
-		{
-			if (node.IsDirectory)
-			{
-				if (!Directory.Exists(node.FullPath))
-				{
+		try {
+			if (node.IsDirectory) {
+				if (!Directory.Exists(node.FullPath)) {
 					ShowMissing(owner);
 					return;
 				}
-
-				Process.Start(new ProcessStartInfo
-				{
-					FileName = node.FullPath,
-					UseShellExecute = true
-				});
-				return;
-			}
-
-			if (!File.Exists(node.FullPath))
-			{
+			} else if (!File.Exists(node.FullPath)) {
 				ShowMissing(owner);
 				return;
 			}
 
-			Process.Start(new ProcessStartInfo
-			{
+			Process.Start(new ProcessStartInfo {
 				FileName = node.FullPath,
 				UseShellExecute = true
 			});
-		}
-		catch (Exception ex)
-		{
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
 			MessageBox.Show(owner, ex.Message, Strings.MsgOpenFailed,
 				MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
 
-	public static void RevealInExplorer(FileTreeNode node, Window owner)
-	{
-		if (!HasUsablePath(node))
-		{
+	public static void RevealInExplorer(FileTreeNode node, Window owner) {
+		if (!HasUsablePath(node)) {
 			return;
 		}
 
-		try
-		{
-			if (node.IsDirectory)
-			{
-				if (!Directory.Exists(node.FullPath))
-				{
+		try {
+			if (node.IsDirectory) {
+				if (!Directory.Exists(node.FullPath)) {
 					ShowMissing(owner);
 					return;
 				}
 
-				Process.Start(new ProcessStartInfo
-				{
+				Process.Start(new ProcessStartInfo {
 					FileName = "explorer.exe",
 					Arguments = Quote(node.FullPath),
 					UseShellExecute = true
@@ -116,21 +81,18 @@ public static class FileNodeActions
 				return;
 			}
 
-			if (!File.Exists(node.FullPath))
-			{
+			if (!File.Exists(node.FullPath)) {
 				ShowMissing(owner);
 				return;
 			}
 
-			Process.Start(new ProcessStartInfo
-			{
+			Process.Start(new ProcessStartInfo {
 				FileName = "explorer.exe",
 				Arguments = "/select," + Quote(node.FullPath),
 				UseShellExecute = true
 			});
-		}
-		catch (Exception ex)
-		{
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
 			MessageBox.Show(owner, ex.Message, Strings.MsgOpenFolderFailed,
 				MessageBoxButton.OK, MessageBoxImage.Warning);
 		}

@@ -28,6 +28,7 @@ bld/
 
 # NuGet
 *.nupkg
+!Nugets/*.nupkg
 **/[Pp]ackages/*
 !**/[Pp]ackages/build/
 *.nuget.props
@@ -35,6 +36,9 @@ bld/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+
+# Installer output
+Installer/Output/
 
 # Windows
 Thumbs.db

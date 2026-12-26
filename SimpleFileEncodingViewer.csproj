@@ -1,81 +1,63 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net8.0-windows</TargetFramework>
-
-		<LangVersion>12</LangVersion>
-
-		<Nullable>enable</Nullable>
-		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<PlatformTarget>AnyCPU</PlatformTarget>
 		<DebugType>embedded</DebugType>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>AppIcon.ico</ApplicationIcon>
-
-
-		<Authors>RainbowWolfer</Authors>
-		<Company>RainbowWolfer</Company>
-		<Copyright>RainbowWolfer</Copyright>
-
-		<Version>1.0.0</Version>
-
-		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>
-
-		<InformationalVersion>$(Version)-$(BuildTime)-$(Configuration)</InformationalVersion>
-
+		<DefaultItemExcludes>$(DefaultItemExcludes);SimpleFileEncodingViewer.Tests\**;Installer\**;Nugets\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<EmbeddedResource Include="AppIcon.ico" />
-		<Resource Include="AppIcon.png" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="ClosedXML" Version="0.104.2" />
-		<PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.10" />
 		<PackageReference Include="UTF.Unknown" Version="2.6.0" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<PackageReference Include="PolySharp" Version="1.16.0">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
+	<!-- 仅在 Debug 下引入双 WPF MCP 进程内自托管探针，Release 零残留 -->
+	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
+		<PackageReference Include="MAX.MCP.WpfProbe" Version="$(MAX_MCP_WpfProbe_Version)" />
+		<PackageReference Include="MAX.MCP.WpfVisualTreeInspector" Version="$(MAX_MCP_WpfVisualTreeInspector_Version)" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Compile Update="Localization\Strings.Designer.cs">
-	    <DesignTime>True</DesignTime>
-	    <AutoGen>True</AutoGen>
-	    <DependentUpon>Strings.resx</DependentUpon>
-	  </Compile>
-	  <Compile Update="Localization\LocKey.cs">
-	    <DesignTime>True</DesignTime>
-	    <AutoGen>True</AutoGen>
-	    <DependentUpon>LocKey.tt</DependentUpon>
-	  </Compile>
+		<Compile Update="Localization\Strings.Designer.cs">
+			<DesignTime>True</DesignTime>
+			<AutoGen>True</AutoGen>
+			<DependentUpon>Strings.resx</DependentUpon>
+		</Compile>
+		<Compile Update="Localization\LocKey.cs">
+			<DesignTime>True</DesignTime>
+			<AutoGen>True</AutoGen>
+			<DependentUpon>LocKey.tt</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Update="Localization\LocKey.tt">
-	    <Generator>TextTemplatingFileGenerator</Generator>
-	    <LastGenOutput>LocKey.cs</LastGenOutput>
-	  </None>
+		<None Update="Localization\LocKey.tt">
+			<Generator>TextTemplatingFileGenerator</Generator>
+			<LastGenOutput>LocKey.cs</LastGenOutput>
+		</None>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <EmbeddedResource Update="Localization\Strings.resx">
-	    <Generator>PublicResXFileCodeGenerator</Generator>
-	    <LastGenOutput>Strings.Designer.cs</LastGenOutput>
-	  </EmbeddedResource>
-	  <EmbeddedResource Update="Localization\Strings.zh-Hans.resx">
-	    <DependentUpon>Strings.resx</DependentUpon>
-	  </EmbeddedResource>
+		<EmbeddedResource Update="Localization\Strings.resx">
+			<Generator>PublicResXFileCodeGenerator</Generator>
+			<LastGenOutput>Strings.Designer.cs</LastGenOutput>
+		</EmbeddedResource>
+		<EmbeddedResource Update="Localization\Strings.zh-Hans.resx">
+			<DependentUpon>Strings.resx</DependentUpon>
+		</EmbeddedResource>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
+		<Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
 	</ItemGroup>
 
 </Project>

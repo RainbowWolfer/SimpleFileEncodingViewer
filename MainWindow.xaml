@@ -11,187 +11,104 @@
 	Height="640"
 	MinWidth="860"
 	MinHeight="420"
-	Background="#F4F6F8"
-	Icon="/AppIcon.png"
+	AllowDrop="True"
+	Background="{StaticResource AppBackground}"
+	DragOver="Window_DragOver"
+	Drop="Window_Drop"
 	UseLayoutRounding="True"
 	mc:Ignorable="d">
-	<Window.Resources>
-		<Style x:Key="ToolbarButton" TargetType="Button">
-			<Setter Property="Padding" Value="12,6"/>
-			<Setter Property="Margin" Value="0,0,8,0"/>
-			<Setter Property="Background" Value="#1F6FEB"/>
-			<Setter Property="Foreground" Value="White"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="FontSize" Value="13"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<Border x:Name="Bd"
-							Padding="{TemplateBinding Padding}"
-							Background="{TemplateBinding Background}"
-							CornerRadius="4">
-							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-						</Border>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsMouseOver" Value="True">
-								<Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
-							</Trigger>
-							<Trigger Property="IsEnabled" Value="False">
-								<Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
-		</Style>
-
-		<Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
-			<Setter Property="Background" Value="#4B5563"/>
-		</Style>
-
-		<Style x:Key="LinkButton" TargetType="Button">
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="Padding" Value="4,0"/>
-			<Setter Property="FontSize" Value="11"/>
-			<Setter Property="Foreground" Value="#24292F"/>
-			<Setter Property="VerticalAlignment" Value="Center"/>
-			<Setter Property="Focusable" Value="False"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
-		</Style>
-	</Window.Resources>
-
 	<DockPanel Margin="16">
 		<DockPanel Margin="0,0,0,12" DockPanel.Dock="Top" LastChildFill="True">
 			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-				<Button x:Name="BrowseButton"
-					Style="{StaticResource ToolbarButton}"
+				<Button
+					x:Name="BrowseButton"
+					Style="{StaticResource PrimaryButton}"
 					Click="Browse_Click"
-					Content="{loc:Loc Key=Browse}"/>
-				<Button x:Name="ScanButton"
+					Content="{loc:Loc Key=Browse}" />
+				<Button
+					x:Name="ScanButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Scan_Click"
-					Content="{loc:Loc Key=Scan}"/>
-				<Button x:Name="CancelButton"
+					Content="{loc:Loc Key=Scan}" />
+				<Button
+					x:Name="CancelButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="Cancel_Click"
 					Content="{loc:Loc Key=Cancel}"
-					IsEnabled="False"/>
-				<Button x:Name="ExpandAllButton"
+					IsEnabled="False" />
+				<Button
+					x:Name="ExpandAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="ExpandAll_Click"
-					Content="{loc:Loc Key=ExpandAll}"/>
-				<Button x:Name="CollapseAllButton"
+					Content="{loc:Loc Key=ExpandAll}"
+					IsEnabled="False" />
+				<Button
+					x:Name="CollapseAllButton"
 					Style="{StaticResource SecondaryButton}"
 					Click="CollapseAll_Click"
-					Content="{loc:Loc Key=CollapseAll}"/>
-				<Button x:Name="SummaryButton"
-					Style="{StaticResource ToolbarButton}"
+					Content="{loc:Loc Key=CollapseAll}"
+					IsEnabled="False" />
+				<Button
+					x:Name="SummaryButton"
+					Style="{StaticResource PrimaryButton}"
 					Click="Summary_Click"
-					Content="{loc:Loc Key=Summary}"/>
-				<Button x:Name="ExportButton"
-					Style="{StaticResource ToolbarButton}"
+					Content="{loc:Loc Key=Summary}"
+					IsEnabled="False" />
+				<Button
+					x:Name="ExportButton"
+					Style="{StaticResource PrimaryButton}"
 					Click="Export_Click"
-					Content="{loc:Loc Key=Export}"/>
-				<ComboBox x:Name="LanguageCombo"
+					Content="{loc:Loc Key=Export}"
+					IsEnabled="False" />
+				<ComboBox
+					x:Name="LanguageCombo"
 					Style="{StaticResource RoundedComboBox}"
 					Width="110"
-					Height="32"
 					Margin="0"
 					SelectionChanged="LanguageCombo_SelectionChanged"
-					ToolTip="{loc:Loc Key=Language}"/>
+					ToolTip="{loc:Loc Key=Language}" />
 			</StackPanel>
-			<TextBox x:Name="PathBox"
+			<TextBox
+				x:Name="PathBox"
 				Style="{StaticResource RoundedTextBox}"
-				Height="32"
 				Margin="0,0,12,0"
-				ToolTip="{loc:Loc Key=PathTooltip}"/>
+				AllowDrop="True"
+				KeyDown="PathBox_KeyDown"
+				PreviewDragOver="Window_DragOver"
+				PreviewDrop="Window_Drop"
+				ToolTip="{loc:Loc Key=PathTooltip}" />
 		</DockPanel>
 
 		<StatusBar Margin="0,10,0,0" Background="Transparent" DockPanel.Dock="Bottom">
 			<StatusBarItem>
-				<TextBlock x:Name="StatusText" Foreground="#4B5563"/>
+				<TextBlock x:Name="StatusText" FontSize="12" Foreground="{StaticResource ChromeFgMuted}" />
 			</StatusBarItem>
 		</StatusBar>
 
 		<c:ClippingBorder
 			Padding="0"
+			Background="{StaticResource ChromeBg}"
+			BorderBrush="{StaticResource ChromeBorder}"
 			BorderThickness="1"
-			BorderBrush="#D0D7DE"
-			Background="White"
 			CornerRadius="6">
 			<Grid>
-				<DataGrid x:Name="FileGrid"
-					BorderThickness="0"
-					AlternatingRowBackground="#FAFBFC"
-					AutoGenerateColumns="False"
-					Background="Transparent"
-					CanUserAddRows="False"
-					CanUserDeleteRows="False"
-					CanUserResizeRows="False"
-					EnableRowVirtualization="True"
-					GridLinesVisibility="Horizontal"
-					HeadersVisibility="Column"
-					HorizontalGridLinesBrush="#EEF2F6"
-					IsReadOnly="True"
+				<DataGrid
+					x:Name="FileGrid"
+					Style="{StaticResource TreeDataGridStyle}"
 					MouseDoubleClick="FileGrid_MouseDoubleClick"
-					PreviewMouseRightButtonDown="FileGrid_PreviewMouseRightButtonDown"
-					RowHeight="20"
-					SelectionMode="Single"
-					SelectionUnit="FullRow"
-					VirtualizingPanel.IsVirtualizing="True"
-					VirtualizingPanel.VirtualizationMode="Recycling">
+					PreviewMouseRightButtonDown="FileGrid_PreviewMouseRightButtonDown">
 					<DataGrid.ContextMenu>
 						<ContextMenu x:Name="FileRowContextMenu" Opened="FileRowContextMenu_Opened">
-							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="{loc:Loc Key=CtxOpen}"/>
-							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="{loc:Loc Key=CtxReveal}"/>
-							<Separator/>
-							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="{loc:Loc Key=CtxCopyPath}"/>
-							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="{loc:Loc Key=CtxCopyName}"/>
+							<MenuItem x:Name="CtxOpen" Click="CtxOpen_Click" Header="{loc:Loc Key=CtxOpen}" />
+							<MenuItem x:Name="CtxReveal" Click="CtxReveal_Click" Header="{loc:Loc Key=CtxReveal}" />
+							<Separator />
+							<MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click" Header="{loc:Loc Key=CtxCopyPath}" />
+							<MenuItem x:Name="CtxCopyName" Click="CtxCopyName_Click" Header="{loc:Loc Key=CtxCopyName}" />
 						</ContextMenu>
 					</DataGrid.ContextMenu>
-					<DataGrid.ColumnHeaderStyle>
-						<Style TargetType="DataGridColumnHeader">
-							<Setter Property="Padding" Value="8,4"/>
-							<Setter Property="Background" Value="#F6F8FA"/>
-							<Setter Property="BorderBrush" Value="#D0D7DE"/>
-							<Setter Property="BorderThickness" Value="0,0,0,1"/>
-							<Setter Property="FontWeight" Value="SemiBold"/>
-							<Setter Property="Foreground" Value="#24292F"/>
-						</Style>
-					</DataGrid.ColumnHeaderStyle>
-					<DataGrid.CellStyle>
-						<Style TargetType="DataGridCell">
-							<Setter Property="BorderThickness" Value="0"/>
-							<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-							<Setter Property="Padding" Value="0"/>
-							<Setter Property="Template">
-								<Setter.Value>
-									<ControlTemplate TargetType="DataGridCell">
-										<Border Padding="6,0" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-											<ContentPresenter VerticalAlignment="Center"/>
-										</Border>
-									</ControlTemplate>
-								</Setter.Value>
-							</Setter>
-							<Style.Triggers>
-								<Trigger Property="IsSelected" Value="True">
-									<Setter Property="Background" Value="#DDF4FF"/>
-									<Setter Property="Foreground" Value="#24292F"/>
-								</Trigger>
-							</Style.Triggers>
-						</Style>
-					</DataGrid.CellStyle>
 					<DataGrid.Columns>
-						<DataGridTemplateColumn x:Name="ColName"
+						<DataGridTemplateColumn
+							x:Name="ColName"
 							Width="*"
 							MinWidth="300"
 							Header="{loc:Loc Key=ColName}">
@@ -199,18 +116,17 @@
 								<DataTemplate>
 									<DockPanel LastChildFill="True" ToolTip="{Binding FullPath}">
 										<Button
-											Style="{StaticResource LinkButton}"
-											Width="18"
+											Style="{StaticResource ExpanderButton}"
 											Margin="{Binding IndentMargin}"
 											Click="Expander_Click"
 											Content="{Binding ExpanderGlyph}"
-											DockPanel.Dock="Left"/>
+											DockPanel.Dock="Left" />
 										<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis">
 											<TextBlock.Style>
 												<Style TargetType="TextBlock">
 													<Style.Triggers>
 														<DataTrigger Binding="{Binding IsDirectory}" Value="True">
-															<Setter Property="FontWeight" Value="SemiBold"/>
+															<Setter Property="FontWeight" Value="SemiBold" />
 														</DataTrigger>
 													</Style.Triggers>
 												</Style>
@@ -220,36 +136,41 @@
 								</DataTemplate>
 							</DataGridTemplateColumn.CellTemplate>
 						</DataGridTemplateColumn>
-						<DataGridTextColumn x:Name="ColEncoding"
+						<DataGridTextColumn
+							x:Name="ColEncoding"
 							Width="140"
 							Binding="{Binding EncodingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0969DA"
-							Header="{loc:Loc Key=ColEncoding}"/>
-						<DataGridTextColumn x:Name="ColLineEnding"
+							Header="{loc:Loc Key=ColEncoding}" />
+						<DataGridTextColumn
+							x:Name="ColLineEnding"
 							Width="100"
 							Binding="{Binding LineEndingDisplay}"
 							FontFamily="Consolas"
 							Foreground="#0550AE"
-							Header="{loc:Loc Key=ColLineEnding}"/>
-						<DataGridTextColumn x:Name="ColConfidence"
+							Header="{loc:Loc Key=ColLineEnding}" />
+						<DataGridTextColumn
+							x:Name="ColConfidence"
 							Width="90"
 							Binding="{Binding ConfidenceDisplay}"
-							Header="{loc:Loc Key=ColConfidence}"/>
-						<DataGridTextColumn x:Name="ColDetail"
+							Header="{loc:Loc Key=ColConfidence}" />
+						<DataGridTextColumn
+							x:Name="ColDetail"
 							Width="2*"
 							MinWidth="180"
 							Binding="{Binding Detail}"
-							Header="{loc:Loc Key=ColDetail}"/>
+							Header="{loc:Loc Key=ColDetail}" />
 					</DataGrid.Columns>
 				</DataGrid>
 
-				<TextBlock x:Name="EmptyHint"
+				<TextBlock
+					x:Name="EmptyHint"
 					HorizontalAlignment="Center"
 					VerticalAlignment="Center"
 					FontSize="14"
-					Foreground="#8B949E"
-					IsHitTestVisible="False"/>
+					Foreground="{StaticResource ChromeFgSubtle}"
+					IsHitTestVisible="False" />
 			</Grid>
 		</c:ClippingBorder>
 	</DockPanel>

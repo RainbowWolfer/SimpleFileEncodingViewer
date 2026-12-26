@@ -1,60 +1,54 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace SimpleFileEncodingViewer.Controls;
 
-/// <Remarks>
-///     As a side effect ClippingBorder will suppress any databinding or animation of 
-///         its children UIElement.Clip property until the child is removed from ClippingBorder
-/// </Remarks>
-internal class ClippingBorder : Border
-{
-	protected override void OnRender(DrawingContext dc)
-	{
-		OnApplyChildClip();
+/// <summary>
+/// Clips child content to the border's rounded inner corner radius.
+/// </summary>
+internal sealed class ClippingBorder : Border {
+	private readonly RectangleGeometry _clipRect = new();
+	private object? _oldClip;
+
+	public override UIElement? Child {
+		get => base.Child;
+		set {
+			if (ReferenceEquals(base.Child, value)) {
+				return;
+			}
+
+			if (base.Child is not null) {
+				if (_oldClip is null || ReferenceEquals(_oldClip, DependencyProperty.UnsetValue)) {
+					base.Child.ClearValue(ClipProperty);
+				} else {
+					base.Child.SetValue(ClipProperty, _oldClip);
+				}
+			}
+
+			_oldClip = value?.ReadLocalValue(ClipProperty);
+			base.Child = value;
+		}
+	}
+
+	protected override void OnRender(DrawingContext dc) {
+		ApplyChildClip();
 		base.OnRender(dc);
 	}
 
-	public override UIElement Child
-	{
-		get
-		{
-			return base.Child;
+	private void ApplyChildClip() {
+		UIElement? child = base.Child;
+		if (child is null) {
+			return;
 		}
-		set
-		{
-			if (this.Child != value)
-			{
-				// Restore original clipping
-				this.Child?.SetValue(UIElement.ClipProperty, _oldClip);
 
-				if (value != null)
-				{
-					_oldClip = value.ReadLocalValue(UIElement.ClipProperty);
-				}
-				else
-				{
-					// If we dont set it to null we could leak a Geometry object
-					_oldClip = null;
-				}
+		double radius = Math.Max(0.0, CornerRadius.TopLeft - (BorderThickness.Left * 0.5));
+		_clipRect.RadiusX = radius;
+		_clipRect.RadiusY = radius;
+		_clipRect.Rect = new Rect(child.RenderSize);
 
-				base.Child = value;
-			}
-		}
-	}
-
-	protected virtual void OnApplyChildClip()
-	{
-		UIElement child = this.Child;
-		if (child != null)
-		{
-			_clipRect.RadiusX = _clipRect.RadiusY = Math.Max(0.0, this.CornerRadius.TopLeft - (this.BorderThickness.Left * 0.5));
-			_clipRect.Rect = new Rect(Child.RenderSize);
+		if (!ReferenceEquals(child.Clip, _clipRect)) {
 			child.Clip = _clipRect;
 		}
 	}
-
-	private readonly RectangleGeometry _clipRect = new();
-	private object _oldClip;
 }

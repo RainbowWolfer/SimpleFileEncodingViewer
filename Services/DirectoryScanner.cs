@@ -1,161 +1,162 @@
+using System.Collections.Frozen;
+using System.Diagnostics;
 using System.IO;
 using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 
 namespace SimpleFileEncodingViewer.Services;
 
-public static class DirectoryScanner
-{
-    public static async Task<FileTreeNode?> ScanAsync(
-        string rootPath,
-        IProgress<(int scanned, string current)>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (!Directory.Exists(rootPath))
-        {
-            return null;
-        }
+public static class DirectoryScanner {
+	private const long ProgressThrottleMs = 60;
 
-        return await Task.Run(() =>
-        {
-            var scanned = 0;
-            var trimmed = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var rootName = Path.GetFileName(trimmed);
-            if (string.IsNullOrWhiteSpace(rootName))
-            {
-                rootName = rootPath;
-            }
+	private static readonly FrozenSet<string> SkippedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+		"bin",
+		"obj",
+		"node_modules",
+		".git",
+		".vs",
+		".idea",
+		"packages",
+		"dist",
+		"build",
+		".svn",
+		"__pycache__"
+	}.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
-            var root = new MutableNode
-            {
-                Name = rootName,
-                FullPath = rootPath,
-                IsDirectory = true
-            };
+	public static async Task<FileTreeNode?> ScanAsync(
+		string rootPath,
+		IProgress<(int scanned, string current)>? progress = null,
+		CancellationToken cancellationToken = default) {
+		if (!Directory.Exists(rootPath)) {
+			return null;
+		}
 
-            BuildTree(root, progress, ref scanned, cancellationToken);
-            return ToObservable(root);
-        }, cancellationToken).ConfigureAwait(false);
-    }
+		return await Task.Run(() => {
+			int scanned = 0;
+			long lastReportTick = 0;
+			string trimmed = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+			string rootName = Path.GetFileName(trimmed);
+			if (string.IsNullOrWhiteSpace(rootName)) {
+				rootName = rootPath;
+			}
 
-    private static void BuildTree(
-        MutableNode node,
-        IProgress<(int scanned, string current)>? progress,
-        ref int scanned,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
+			MutableNode root = new() {
+				Name = rootName,
+				FullPath = rootPath,
+				IsDirectory = true
+			};
 
-        IEnumerable<string> directories;
-        IEnumerable<string> files;
+			BuildTree(root, progress, ref scanned, ref lastReportTick, cancellationToken);
+			return ToObservable(root);
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
-        try
-        {
-            directories = Directory.EnumerateDirectories(node.FullPath)
-                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
-            files = Directory.EnumerateFiles(node.FullPath)
-                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            node.Detail = LocText.Res(static () => Strings.DetNoAccess);
-            return;
-        }
-        catch (IOException ex)
-        {
-            node.Detail = LocText.Literal(ex.Message);
-            return;
-        }
+	private static void BuildTree(
+		MutableNode node,
+		IProgress<(int scanned, string current)>? progress,
+		ref int scanned,
+		ref long lastReportTick,
+		CancellationToken cancellationToken) {
+		cancellationToken.ThrowIfCancellationRequested();
 
-        foreach (var dir in directories)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
+		List<string> directories;
+		List<string> files;
 
-            var name = Path.GetFileName(dir);
-            if (ShouldSkipDirectory(name))
-            {
-                continue;
-            }
+		try {
+			directories = [.. Directory.EnumerateDirectories(node.FullPath).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)];
+			files = [.. Directory.EnumerateFiles(node.FullPath).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)];
+		} catch (UnauthorizedAccessException ex) {
+			Debug.WriteLine(ex);
+			node.Detail = LocText.Res(static () => Strings.DetNoAccess);
+			return;
+		} catch (IOException ex) {
+			Debug.WriteLine(ex);
+			node.Detail = LocText.Literal(ex.Message);
+			return;
+		}
 
-            var child = new MutableNode
-            {
-                Name = name,
-                FullPath = dir,
-                IsDirectory = true
-            };
+		foreach (string dir in directories) {
+			cancellationToken.ThrowIfCancellationRequested();
 
-            BuildTree(child, progress, ref scanned, cancellationToken);
+			string name = Path.GetFileName(dir);
+			if (ShouldSkipDirectory(name)) {
+				continue;
+			}
 
-            if (child.Children.Count > 0)
-            {
-                node.Children.Add(child);
-            }
-        }
+			MutableNode child = new() {
+				Name = name,
+				FullPath = dir,
+				IsDirectory = true
+			};
 
-        foreach (var file in files)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
+			BuildTree(child, progress, ref scanned, ref lastReportTick, cancellationToken);
 
-            if (!EncodingDetector.IsLikelyTextFile(file))
-            {
-                continue;
-            }
+			if (child.Children.Count > 0) {
+				node.Children.Add(child);
+			}
+		}
 
-            scanned++;
-            progress?.Report((scanned, file));
+		foreach (string file in files) {
+			cancellationToken.ThrowIfCancellationRequested();
 
-            var result = EncodingDetector.Detect(file);
-            node.Children.Add(new MutableNode
-            {
-                Name = Path.GetFileName(file),
-                FullPath = file,
-                IsDirectory = false,
-                EncodingDisplay = result.DisplayName,
-                LineEndingDisplay = result.LineEnding,
-                ConfidenceDisplay = result.Confidence <= 0
-                    ? ""
-                    : result.HasBom
-                        ? "BOM"
-                        : $"{result.Confidence:P0}",
-                Detail = result.Detail
-            });
-        }
-    }
+			if (!EncodingDetector.IsLikelyTextFile(file)) {
+				continue;
+			}
 
-    private static FileTreeNode ToObservable(MutableNode source)
-    {
-        var node = new FileTreeNode
-        {
-            Name = source.Name,
-            FullPath = source.FullPath,
-            IsDirectory = source.IsDirectory,
-            EncodingDisplayText = source.EncodingDisplay,
-            LineEndingDisplayText = source.LineEndingDisplay,
-            ConfidenceDisplay = source.ConfidenceDisplay,
-            DetailText = source.Detail
-        };
+			scanned++;
+			if (progress is not null) {
+				long now = Environment.TickCount64;
+				if (scanned == 1 || (now - lastReportTick) >= ProgressThrottleMs) {
+					lastReportTick = now;
+					progress.Report((scanned, file));
+				}
+			}
 
-        foreach (var child in source.Children)
-        {
-            node.Children.Add(ToObservable(child));
-        }
+			EncodingResult result = EncodingDetector.Detect(file);
+			node.Children.Add(new MutableNode {
+				Name = Path.GetFileName(file),
+				FullPath = file,
+				IsDirectory = false,
+				EncodingDisplay = result.DisplayName,
+				LineEndingDisplay = result.LineEnding,
+				ConfidenceDisplay = result.Confidence <= 0
+					? ""
+					: result.HasBom
+						? "BOM"
+						: $"{result.Confidence:P0}",
+				Detail = result.Detail
+			});
+		}
+	}
 
-        return node;
-    }
+	private static FileTreeNode ToObservable(MutableNode source) {
+		FileTreeNode node = new() {
+			Name = source.Name,
+			FullPath = source.FullPath,
+			IsDirectory = source.IsDirectory,
+			EncodingDisplayText = source.EncodingDisplay,
+			LineEndingDisplayText = source.LineEndingDisplay,
+			ConfidenceDisplay = source.ConfidenceDisplay,
+			DetailText = source.Detail
+		};
 
-    private static bool ShouldSkipDirectory(string name) =>
-        name is "bin" or "obj" or "node_modules" or ".git" or ".vs" or ".idea"
-            or "packages" or "dist" or "build" or ".svn" or "__pycache__";
+		foreach (MutableNode child in source.Children) {
+			node.Children.Add(ToObservable(child));
+		}
 
-    private sealed class MutableNode
-    {
-        public string Name { get; init; } = "";
-        public string FullPath { get; init; } = "";
-        public bool IsDirectory { get; init; }
-        public LocText EncodingDisplay { get; set; } = LocText.Empty;
-        public LocText LineEndingDisplay { get; set; } = LocText.Empty;
-        public string ConfidenceDisplay { get; set; } = "";
-        public LocText Detail { get; set; } = LocText.Empty;
-        public List<MutableNode> Children { get; } = [];
-    }
+		return node;
+	}
+
+	internal static bool ShouldSkipDirectory(string name) => SkippedDirectories.Contains(name);
+
+	private sealed class MutableNode {
+		public string Name { get; init; } = "";
+		public string FullPath { get; init; } = "";
+		public bool IsDirectory { get; init; }
+		public LocText EncodingDisplay { get; set; } = LocText.Empty;
+		public LocText LineEndingDisplay { get; set; } = LocText.Empty;
+		public string ConfidenceDisplay { get; set; } = "";
+		public LocText Detail { get; set; } = LocText.Empty;
+		public List<MutableNode> Children { get; } = [];
+	}
 }

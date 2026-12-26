@@ -1,150 +1,106 @@
 using System.Windows;
 using System.Windows.Input;
+using SimpleFileEncodingViewer.Helpers;
 using SimpleFileEncodingViewer.Localization;
 using SimpleFileEncodingViewer.Models;
 using SimpleFileEncodingViewer.Services;
 
 namespace SimpleFileEncodingViewer;
 
-public partial class SummaryWindow : Window
-{
-    private readonly TreeFlatView _flatView = new();
-    private readonly FileTreeNode _scanRoot;
-    private int _encodingGroupCount;
-    private int _lineEndingGroupCount;
-    private int _fileCount;
+public partial class SummaryWindow : Window {
+	private readonly TreeFlatView _flatView = new();
+	private readonly FileTreeNode _scanRoot;
+	private int _encodingGroupCount;
+	private int _lineEndingGroupCount;
+	private int _fileCount;
 
-    public SummaryWindow(FileTreeNode scanRoot)
-    {
-        InitializeComponent();
-        _scanRoot = scanRoot;
-        RebuildTree();
-        Loc.LanguageChanged += OnLanguageChanged;
-        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
-        RefreshDynamicText();
-    }
+	public SummaryWindow(FileTreeNode scanRoot) {
+		InitializeComponent();
+		WindowIconHelper.ApplyCrispIcon(this);
 
-    private void OnLanguageChanged() => Dispatcher.Invoke(() =>
-    {
-        RebuildTree();
-        RefreshDynamicText();
-    });
+		_scanRoot = scanRoot;
+		SummaryGrid.ItemsSource = _flatView.Rows;
+		RebuildTree();
+		Loc.LanguageChanged += OnLanguageChanged;
+		Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
+		RefreshDynamicText();
+	}
 
-    private void RebuildTree()
-    {
-        var summaryRoot = EncodingSummaryBuilder.Build(_scanRoot);
-        var encodingSection = summaryRoot.Children.ElementAtOrDefault(0);
-        var lineEndingSection = summaryRoot.Children.ElementAtOrDefault(1);
+	private void OnLanguageChanged() {
+		if (Dispatcher.CheckAccess()) {
+			ApplyLanguageChanged();
+		} else {
+			_ = Dispatcher.BeginInvoke(ApplyLanguageChanged);
+		}
+	}
 
-        _encodingGroupCount = encodingSection?.Children.Count ?? 0;
-        _lineEndingGroupCount = lineEndingSection?.Children.Count ?? 0;
-        _fileCount = encodingSection?.Children.Sum(g => g.Children.Count) ?? 0;
+	private void ApplyLanguageChanged() {
+		RebuildTree();
+		RefreshDynamicText();
+	}
 
-        _flatView.SetRoot(summaryRoot);
-        SummaryGrid.ItemsSource = _flatView.Rows;
-    }
+	private void RebuildTree() {
+		FileTreeNode summaryRoot = EncodingSummaryBuilder.Build(_scanRoot);
+		FileTreeNode? encodingSection = summaryRoot.Children.ElementAtOrDefault(0);
+		FileTreeNode? lineEndingSection = summaryRoot.Children.ElementAtOrDefault(1);
 
-    private void RefreshDynamicText()
-    {
-        Title = Loc.Format(Strings.SummaryTitleWithCount, _fileCount);
-        HeaderText.Text = Loc.Format(
-            Strings.SummaryHeader,
-            _encodingGroupCount,
-            _lineEndingGroupCount,
-            _fileCount);
-    }
+		_encodingGroupCount = encodingSection?.Children.Count ?? 0;
+		_lineEndingGroupCount = lineEndingSection?.Children.Count ?? 0;
+		_fileCount = encodingSection?.Children.Sum(g => g.Children.Count) ?? 0;
 
-    private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();
+		_flatView.SetRoot(summaryRoot);
+	}
 
-    private void CollapseAll_Click(object sender, RoutedEventArgs e) => _flatView.CollapseAll();
+	private void RefreshDynamicText() {
+		Title = Loc.Format(Strings.SummaryTitleWithCount, _fileCount);
+		HeaderText.Text = Loc.Format(
+			Strings.SummaryHeader,
+			_encodingGroupCount,
+			_lineEndingGroupCount,
+			_fileCount);
+	}
 
-    private void Expander_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: FileTreeNode node })
-        {
-            _flatView.Toggle(node);
-            e.Handled = true;
-        }
-    }
+	private void ExpandAll_Click(object sender, RoutedEventArgs e) => _flatView.ExpandAll();
 
-    private void SummaryGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (FindRowDataContext(e.OriginalSource as DependencyObject) is FileTreeNode node)
-        {
-            SummaryGrid.SelectedItem = node;
-        }
-    }
+	private void CollapseAll_Click(object sender, RoutedEventArgs e) => _flatView.CollapseAll();
 
-    private void SummaryRowContextMenu_Opened(object sender, RoutedEventArgs e)
-    {
-        var node = SummaryGrid.SelectedItem as FileTreeNode;
-        var hasPath = FileNodeActions.HasUsablePath(node);
-        CtxOpen.IsEnabled = hasPath;
-        CtxReveal.IsEnabled = hasPath;
-        CtxCopyPath.IsEnabled = hasPath;
-        CtxCopyName.IsEnabled = node is not null && !string.IsNullOrEmpty(node.Name);
-    }
+	private void Expander_Click(object sender, RoutedEventArgs e) {
+		if (sender is FrameworkElement { DataContext: FileTreeNode node }) {
+			_flatView.Toggle(node);
+			e.Handled = true;
+		}
+	}
 
-    private void CtxOpen_Click(object sender, RoutedEventArgs e)
-    {
-        if (SummaryGrid.SelectedItem is FileTreeNode node)
-        {
-            FileNodeActions.Open(node, this);
-        }
-    }
+	private void SummaryGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) =>
+		TreeGridInteractions.SelectRowOnRightClick(SummaryGrid, e);
 
-    private void CtxReveal_Click(object sender, RoutedEventArgs e)
-    {
-        if (SummaryGrid.SelectedItem is FileTreeNode node)
-        {
-            FileNodeActions.RevealInExplorer(node, this);
-        }
-    }
+	private void SummaryRowContextMenu_Opened(object sender, RoutedEventArgs e) =>
+		TreeGridInteractions.UpdateContextMenuState(SummaryGrid, CtxOpen, CtxReveal, CtxCopyPath, CtxCopyName);
 
-    private void CtxCopyPath_Click(object sender, RoutedEventArgs e)
-    {
-        if (SummaryGrid.SelectedItem is FileTreeNode node)
-        {
-            FileNodeActions.CopyPath(node);
-        }
-    }
+	private void CtxOpen_Click(object sender, RoutedEventArgs e) {
+		if (SummaryGrid.SelectedItem is FileTreeNode node) {
+			FileNodeActions.Open(node, this);
+		}
+	}
 
-    private void CtxCopyName_Click(object sender, RoutedEventArgs e)
-    {
-        if (SummaryGrid.SelectedItem is FileTreeNode node)
-        {
-            FileNodeActions.CopyName(node);
-        }
-    }
+	private void CtxReveal_Click(object sender, RoutedEventArgs e) {
+		if (SummaryGrid.SelectedItem is FileTreeNode node) {
+			FileNodeActions.RevealInExplorer(node, this);
+		}
+	}
 
-    private void SummaryGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (SummaryGrid.SelectedItem is not FileTreeNode node)
-        {
-            return;
-        }
+	private void CtxCopyPath_Click(object sender, RoutedEventArgs e) {
+		if (SummaryGrid.SelectedItem is FileTreeNode node) {
+			FileNodeActions.CopyPath(node);
+		}
+	}
 
-        if (node.IsDirectory)
-        {
-            _flatView.Toggle(node);
-            return;
-        }
+	private void CtxCopyName_Click(object sender, RoutedEventArgs e) {
+		if (SummaryGrid.SelectedItem is FileTreeNode node) {
+			FileNodeActions.CopyName(node);
+		}
+	}
 
-        FileNodeActions.Open(node, this);
-    }
-
-    private static FileTreeNode? FindRowDataContext(DependencyObject? source)
-    {
-        while (source is not null)
-        {
-            if (source is FrameworkElement { DataContext: FileTreeNode node })
-            {
-                return node;
-            }
-
-            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
-        }
-
-        return null;
-    }
+	private void SummaryGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e) =>
+		TreeGridInteractions.HandleRowDoubleClick(SummaryGrid, _flatView, this, e);
 }

@@ -4,128 +4,119 @@ using SimpleFileEncodingViewer.Models;
 
 namespace SimpleFileEncodingViewer.Services;
 
-public static class ExcelExportService
-{
-    public static void Export(string filePath, FileTreeNode scanRoot)
-    {
-        using var workbook = new XLWorkbook();
+public static class ExcelExportService {
+	private static readonly char[] InvalidSheetNameChars = [':', '\\', '/', '?', '*', '[', ']'];
 
-        WriteFilesSheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetFiles)), scanRoot);
-        WriteSummarySheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetSummary)), scanRoot);
+	public static Task ExportAsync(string filePath, FileTreeNode scanRoot, CancellationToken cancellationToken = default) =>
+		Task.Run(() => Export(filePath, scanRoot), cancellationToken);
 
-        workbook.SaveAs(filePath);
-    }
+	public static void Export(string filePath, FileTreeNode scanRoot) {
+		using XLWorkbook workbook = new();
 
-    private static void WriteFilesSheet(IXLWorksheet sheet, FileTreeNode root)
-    {
-        sheet.Cell(1, 1).Value = Strings.ColLevel;
-        sheet.Cell(1, 2).Value = Strings.ColType;
-        sheet.Cell(1, 3).Value = Strings.ColName;
-        sheet.Cell(1, 4).Value = Strings.ColEncoding;
-        sheet.Cell(1, 5).Value = Strings.ColLineEnding;
-        sheet.Cell(1, 6).Value = Strings.ColConfidence;
-        sheet.Cell(1, 7).Value = Strings.ColPath;
-        sheet.Cell(1, 8).Value = Strings.ColDetail;
-        StyleHeader(sheet.Range(1, 1, 1, 8));
+		WriteFilesSheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetFiles)), scanRoot);
+		WriteSummarySheet(workbook.Worksheets.Add(SanitizeSheetName(Strings.SheetSummary)), scanRoot);
 
-        var row = 2;
-        WriteFileRows(sheet, root, depth: 0, ref row);
+		workbook.SaveAs(filePath);
+	}
 
-        sheet.Columns().AdjustToContents(1, 80);
-        sheet.SheetView.FreezeRows(1);
-    }
+	private static void WriteFilesSheet(IXLWorksheet sheet, FileTreeNode root) {
+		sheet.Cell(1, 1).Value = Strings.ColLevel;
+		sheet.Cell(1, 2).Value = Strings.ColType;
+		sheet.Cell(1, 3).Value = Strings.ColName;
+		sheet.Cell(1, 4).Value = Strings.ColEncoding;
+		sheet.Cell(1, 5).Value = Strings.ColLineEnding;
+		sheet.Cell(1, 6).Value = Strings.ColConfidence;
+		sheet.Cell(1, 7).Value = Strings.ColPath;
+		sheet.Cell(1, 8).Value = Strings.ColDetail;
+		StyleHeader(sheet.Range(1, 1, 1, 8));
 
-    private static void WriteFileRows(IXLWorksheet sheet, FileTreeNode node, int depth, ref int row)
-    {
-        sheet.Cell(row, 1).Value = depth;
-        sheet.Cell(row, 2).Value = node.IsDirectory ? Strings.TypeFolder : Strings.TypeFile;
-        sheet.Cell(row, 3).Value = new string(' ', depth * 2) + node.Name;
-        sheet.Cell(row, 4).Value = node.EncodingDisplay;
-        sheet.Cell(row, 5).Value = node.LineEndingDisplay;
-        sheet.Cell(row, 6).Value = node.ConfidenceDisplay;
-        sheet.Cell(row, 7).Value = node.FullPath;
-        sheet.Cell(row, 8).Value = node.Detail;
-        row++;
+		int row = 2;
+		WriteFileRows(sheet, root, depth: 0, ref row);
 
-        foreach (var child in node.Children)
-        {
-            WriteFileRows(sheet, child, depth + 1, ref row);
-        }
-    }
+		sheet.Columns().AdjustToContents(1, 80);
+		sheet.SheetView.FreezeRows(1);
+	}
 
-    private static void WriteSummarySheet(IXLWorksheet sheet, FileTreeNode scanRoot)
-    {
-        sheet.Cell(1, 1).Value = Strings.ColType;
-        sheet.Cell(1, 2).Value = Strings.ColEncodingOrFile;
-        sheet.Cell(1, 3).Value = Strings.ColCount;
-        sheet.Cell(1, 4).Value = Strings.ColName;
-        sheet.Cell(1, 5).Value = Strings.ColPath;
-        sheet.Cell(1, 6).Value = Strings.ColLineEnding;
-        sheet.Cell(1, 7).Value = Strings.ColConfidence;
-        sheet.Cell(1, 8).Value = Strings.ColDetail;
-        StyleHeader(sheet.Range(1, 1, 1, 8));
+	private static void WriteFileRows(IXLWorksheet sheet, FileTreeNode node, int depth, ref int row) {
+		sheet.Cell(row, 1).Value = depth;
+		sheet.Cell(row, 2).Value = node.IsDirectory ? Strings.TypeFolder : Strings.TypeFile;
+		sheet.Cell(row, 3).Value = new string(' ', depth * 2) + node.Name;
+		sheet.Cell(row, 4).Value = node.EncodingDisplay;
+		sheet.Cell(row, 5).Value = node.LineEndingDisplay;
+		sheet.Cell(row, 6).Value = node.ConfidenceDisplay;
+		sheet.Cell(row, 7).Value = node.FullPath;
+		sheet.Cell(row, 8).Value = node.Detail;
+		row++;
 
-        var summary = EncodingSummaryBuilder.Build(scanRoot);
-        var row = 2;
+		foreach (FileTreeNode child in node.Children) {
+			WriteFileRows(sheet, child, depth + 1, ref row);
+		}
+	}
 
-        foreach (var section in summary.Children)
-        {
-            sheet.Cell(row, 1).Value = section.Name;
-            sheet.Cell(row, 2).Value = section.Name;
-            sheet.Cell(row, 3).Value = section.Children.Sum(g => g.Children.Count);
-            sheet.Cell(row, 4).Value = section.Name;
-            sheet.Cell(row, 8).Value = section.Detail;
-            sheet.Row(row).Style.Font.SetBold();
-            row++;
+	private static void WriteSummarySheet(IXLWorksheet sheet, FileTreeNode scanRoot) {
+		sheet.Cell(1, 1).Value = Strings.ColType;
+		sheet.Cell(1, 2).Value = Strings.ColEncodingOrFile;
+		sheet.Cell(1, 3).Value = Strings.ColCount;
+		sheet.Cell(1, 4).Value = Strings.ColName;
+		sheet.Cell(1, 5).Value = Strings.ColPath;
+		sheet.Cell(1, 6).Value = Strings.ColLineEnding;
+		sheet.Cell(1, 7).Value = Strings.ColConfidence;
+		sheet.Cell(1, 8).Value = Strings.ColDetail;
+		StyleHeader(sheet.Range(1, 1, 1, 8));
 
-            foreach (var group in section.Children)
-            {
-                sheet.Cell(row, 1).Value = section.Name;
-                sheet.Cell(row, 2).Value = group.Name;
-                sheet.Cell(row, 3).Value = group.Children.Count;
-                sheet.Cell(row, 4).Value = group.Name;
-                sheet.Cell(row, 8).Value = group.Detail;
-                sheet.Row(row).Style.Font.SetBold();
-                row++;
+		FileTreeNode summary = EncodingSummaryBuilder.Build(scanRoot);
+		int row = 2;
 
-                foreach (var file in group.Children)
-                {
-                    sheet.Cell(row, 1).Value = section.Name;
-                    sheet.Cell(row, 2).Value = group.Name;
-                    sheet.Cell(row, 3).Value = "";
-                    sheet.Cell(row, 4).Value = file.Name;
-                    sheet.Cell(row, 5).Value = file.FullPath;
-                    sheet.Cell(row, 6).Value = file.LineEndingDisplay;
-                    sheet.Cell(row, 7).Value = file.ConfidenceDisplay;
-                    sheet.Cell(row, 8).Value = file.Detail;
-                    row++;
-                }
-            }
-        }
+		foreach (FileTreeNode section in summary.Children) {
+			sheet.Cell(row, 1).Value = section.Name;
+			sheet.Cell(row, 2).Value = section.Name;
+			sheet.Cell(row, 3).Value = section.Children.Sum(g => g.Children.Count);
+			sheet.Cell(row, 4).Value = section.Name;
+			sheet.Cell(row, 8).Value = section.Detail;
+			sheet.Row(row).Style.Font.SetBold();
+			row++;
 
-        sheet.Columns().AdjustToContents(1, 80);
-        sheet.SheetView.FreezeRows(1);
-    }
+			foreach (FileTreeNode group in section.Children) {
+				sheet.Cell(row, 1).Value = section.Name;
+				sheet.Cell(row, 2).Value = group.Name;
+				sheet.Cell(row, 3).Value = group.Children.Count;
+				sheet.Cell(row, 4).Value = group.Name;
+				sheet.Cell(row, 8).Value = group.Detail;
+				sheet.Row(row).Style.Font.SetBold();
+				row++;
 
-    private static void StyleHeader(IXLRange range)
-    {
-        range.Style.Font.SetBold();
-        range.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#F6F8FA"));
-    }
+				foreach (FileTreeNode file in group.Children) {
+					sheet.Cell(row, 1).Value = section.Name;
+					sheet.Cell(row, 2).Value = group.Name;
+					sheet.Cell(row, 3).Value = "";
+					sheet.Cell(row, 4).Value = file.Name;
+					sheet.Cell(row, 5).Value = file.FullPath;
+					sheet.Cell(row, 6).Value = file.LineEndingDisplay;
+					sheet.Cell(row, 7).Value = file.ConfidenceDisplay;
+					sheet.Cell(row, 8).Value = file.Detail;
+					row++;
+				}
+			}
+		}
 
-    private static string SanitizeSheetName(string name)
-    {
-        var invalid = new[] { ':', '\\', '/', '?', '*', '[', ']' };
-        foreach (var ch in invalid)
-        {
-            name = name.Replace(ch, '_');
-        }
+		sheet.Columns().AdjustToContents(1, 80);
+		sheet.SheetView.FreezeRows(1);
+	}
 
-        if (name.Length > 31)
-        {
-            name = name[..31];
-        }
+	private static void StyleHeader(IXLRange range) {
+		range.Style.Font.SetBold();
+		range.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#F6F8FA"));
+	}
 
-        return string.IsNullOrWhiteSpace(name) ? "Sheet" : name;
-    }
+	internal static string SanitizeSheetName(string name) {
+		foreach (char ch in InvalidSheetNameChars) {
+			name = name.Replace(ch, '_');
+		}
+
+		if (name.Length > 31) {
+			name = name[..31];
+		}
+
+		return string.IsNullOrWhiteSpace(name) ? "Sheet" : name;
+	}
 }
