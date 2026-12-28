@@ -21,6 +21,9 @@
   - `Localization/`：`Loc`、`LocBinder`、`LocExtension`、`LocText`、`Strings.resx` / `Strings.zh-Hans.resx`、`LocKey.tt` / `LocKey.cs`。
   - `SimpleFileEncodingViewer.Tests/`：xUnit 单元测试。
   - `Installer/`：Inno Setup 7 双架构（`Win64` / `ARM64`）安装与高 DPI 卸载脚本。
+  - `Scripts/` + `PublishAll.bat`：4 包发布矩阵构建脚本（`Win64/ARM64 × Installer/Portable`、PE 头与零探针校验、`SHA256SUMS.txt` 与 `RELEASE_NOTES.md` 生成）。
+  - `docs/`：暗色桌面风中英双语 GitHub Pages 静态官网与实拍产品截图。
+  - `.github/`：CI / Release / Pages 三套工作流与 Issue/PR 模板。
   - `Nugets/` + `nuget.config`：仅用于 `Debug` 下双 WPF MCP 探针本地包。
 
 ---

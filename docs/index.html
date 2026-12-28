@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="color-scheme" content="dark">
+	<meta name="theme-color" content="#0d1117">
+
+	<title>Simple File Encoding Viewer - Inspect folder file encodings, BOMs &amp; line endings on Windows</title>
+	<meta name="description" content="A lightweight read-only Windows utility to scan folders and inspect file encodings, BOMs and line endings (.NET 10 WPF, native x64 and ARM64).">
+	<meta name="author" content="RainbowWolfer">
+	<meta name="robots" content="index, follow">
+	<link rel="canonical" href="https://rainbowwolfer.github.io/SimpleFileEncodingViewer/">
+
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="Simple File Encoding Viewer">
+	<meta property="og:title" content="Simple File Encoding Viewer - Inspect folder file encodings, BOMs &amp; line endings on Windows">
+	<meta property="og:description" content="Scan project folders on Windows to inspect UTF-8, BOMs, UTF-16/32, GB18030/GBK/Big5 and CRLF/LF/Mixed line endings, filter results and export .xlsx reports.">
+	<meta property="og:url" content="https://rainbowwolfer.github.io/SimpleFileEncodingViewer/">
+	<meta property="og:image" content="https://rainbowwolfer.github.io/SimpleFileEncodingViewer/images/overview-dark.png">
+	<meta property="og:image:width" content="1600">
+	<meta property="og:image:height" content="801">
+	<meta property="og:image:alt" content="Simple File Encoding Viewer dark theme showing a folder tree with UTF-8, UTF-8 BOM, GBK, UTF-16 LE and Mixed line endings">
+
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Simple File Encoding Viewer - Inspect folder file encodings, BOMs &amp; line endings on Windows">
+	<meta name="twitter:description" content="Scan folders on Windows to inspect file encodings, BOMs and line endings. Free and open source for x64 and ARM64.">
+	<meta name="twitter:image" content="https://rainbowwolfer.github.io/SimpleFileEncodingViewer/images/overview-dark.png">
+
+	<link rel="icon" type="image/svg+xml" href="favicon.svg">
+	<link rel="stylesheet" href="styles.css">
+
+	<script>
+		(() => {
+			try {
+				const params = new URLSearchParams(location.search);
+				const q = params.get("lang");
+				const saved = localStorage.getItem("sfev-lang");
+				const autoZh = (navigator.language || "").toLowerCase().startsWith("zh");
+				const lang = (q === "zh" || q === "en") ? q : (saved === "zh" || saved === "en") ? saved : (autoZh ? "zh" : "en");
+				document.documentElement.dataset.lang = lang;
+				document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+			} catch {
+				// Keep default English if storage is restricted.
+			}
+		})();
+	</script>
+
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "SoftwareApplication",
+		"name": "Simple File Encoding Viewer",
+		"alternateName": [
+			"SimpleFileEncodingViewer",
+			"简易文件编码查看器"
+		],
+		"description": "Free, open-source read-only Windows desktop utility built with .NET 10 and WPF to recursively scan directories and inspect text file encodings (ASCII, UTF-8, UTF-8 BOM, UTF-16, UTF-32, GB18030, GBK, GB2312, Big5, Shift_JIS, Windows-1252) and line endings (CRLF, LF, CR, Mixed), with live filtering, grouped summary views and Excel .xlsx export.",
+		"url": "https://rainbowwolfer.github.io/SimpleFileEncodingViewer/",
+		"applicationCategory": "DeveloperApplication",
+		"applicationSubCategory": "File Encoding & Line Ending Inspector",
+		"operatingSystem": "Windows 10 (19041+), Windows 11",
+		"processorRequirements": "x64, ARM64",
+		"softwareVersion": "1.0.0",
+		"releaseNotes": "https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest",
+		"downloadUrl": "https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest",
+		"installUrl": "https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest",
+		"codeRepository": "https://github.com/RainbowWolfer/SimpleFileEncodingViewer",
+		"license": "https://opensource.org/licenses/MIT",
+		"isAccessibleForFree": true,
+		"inLanguage": ["en", "zh-CN"],
+		"screenshot": [
+			"https://rainbowwolfer.github.io/SimpleFileEncodingViewer/images/overview-dark.png",
+			"https://rainbowwolfer.github.io/SimpleFileEncodingViewer/images/filter-light.png",
+			"https://rainbowwolfer.github.io/SimpleFileEncodingViewer/images/summary-dark.png"
+		],
+		"author": {
+			"@type": "Person",
+			"name": "RainbowWolfer",
+			"url": "https://github.com/RainbowWolfer"
+		},
+		"offers": {
+			"@type": "Offer",
+			"price": "0",
+			"priceCurrency": "USD"
+		}
+	}
+	</script>
+</head>
+<body>
+	<a href="#main-content" class="skip-link visually-hidden">
+		<span data-i18n="en">Skip to main content</span>
+		<span data-i18n="zh">跳至正文</span>
+	</a>
+
+	<header class="site-header">
+		<div class="container header-inner">
+			<a href="./" class="brand" aria-label="Simple File Encoding Viewer home">
+				<img src="favicon.svg" alt="" width="28" height="28" class="brand-logo">
+				<span class="brand-name">Simple File Encoding Viewer</span>
+			</a>
+
+			<nav class="site-nav" aria-label="Primary">
+				<ul class="nav-list">
+					<li>
+						<a href="#encodings">
+							<span data-i18n="en">Encodings</span>
+							<span data-i18n="zh">检测范围</span>
+						</a>
+					</li>
+					<li>
+						<a href="#features">
+							<span data-i18n="en">Features</span>
+							<span data-i18n="zh">主要功能</span>
+						</a>
+					</li>
+					<li>
+						<a href="#screenshots">
+							<span data-i18n="en">Screenshots</span>
+							<span data-i18n="zh">界面预览</span>
+						</a>
+					</li>
+					<li>
+						<a href="#download">
+							<span data-i18n="en">Download</span>
+							<span data-i18n="zh">下载</span>
+						</a>
+					</li>
+					<li>
+						<a href="#faq">
+							<span data-i18n="en">FAQ</span>
+							<span data-i18n="zh">常见问题</span>
+						</a>
+					</li>
+				</ul>
+			</nav>
+
+			<div class="header-actions">
+				<div class="lang-switch" role="group" aria-label="Language">
+					<button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+					<button type="button" class="lang-btn" data-set-lang="zh" aria-pressed="false">中文</button>
+				</div>
+
+				<a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer" class="btn btn-subtle nav-github">
+					<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+						<path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/>
+					</svg>
+					<span>GitHub</span>
+				</a>
+			</div>
+		</div>
+	</header>
+
+	<main id="main-content" tabindex="-1">
+		<section class="hero">
+			<div class="container">
+				<div class="hero-copy">
+					<a id="release-pill" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest" class="release-link">
+						<span class="release-dot" aria-hidden="true"></span>
+						<span id="release-pill-text-en" data-i18n="en">Latest release: v1.0.0</span>
+						<span id="release-pill-text-zh" data-i18n="zh">最新版本：v1.0.0</span>
+					</a>
+
+					<h1>Simple File Encoding Viewer</h1>
+
+					<p class="hero-lead" data-i18n="en">
+						A read-only Windows utility to scan folders and inspect file encodings, BOMs and line endings.
+					</p>
+					<p class="hero-lead" data-i18n="zh">
+						用于递归扫描目录、直观检查文本文件编码、BOM 与换行符的 Windows 轻量只读工具。
+					</p>
+
+					<p class="hero-sub" data-i18n="en">
+						Drop any repository or source folder onto the window to audit its text files in a clean directory tree. Standard UTF-8 and ASCII rows stay quiet, while legacy code pages (<code>GBK</code>, <code>Big5</code>, <code>Windows-1252</code>), <code>UTF-8 BOM</code> / <code>UTF-16</code> and <code>Mixed</code> line endings stand out right away.
+					</p>
+					<p class="hero-sub" data-i18n="zh">
+						将任意代码仓库或目录拖入窗口，即可在树形表格中巡检全部文本文件。常规 <code>UTF-8</code> 与 <code>ASCII</code> 保持克制中性色，而历史代码页（<code>GBK</code>、<code>Big5</code>、<code>Windows-1252</code>）、<code>UTF-8 BOM</code> / <code>UTF-16</code> 与 <code>Mixed</code> 混用换行符一眼可见。
+					</p>
+
+					<ul class="hero-metrics" aria-label="Highlights">
+						<li>
+							<span data-i18n="en"><strong>UTF / CJK / Legacy</strong> charset &amp; BOM inspection</span>
+							<span data-i18n="zh"><strong>UTF / 中文 / 历史代码页</strong> 编码与 BOM 识别</span>
+						</li>
+						<li>
+							<span data-i18n="en"><strong>CRLF · LF · CR · Mixed</strong> full-file line-ending scan</span>
+							<span data-i18n="zh"><strong>CRLF · LF · CR · Mixed</strong> 全文件换行符扫描</span>
+						</li>
+						<li>
+							<span data-i18n="en"><strong>2-sheet .xlsx</strong> tree &amp; summary workbook export</span>
+							<span data-i18n="zh"><strong>双工作表 .xlsx</strong> 目录树与分类汇总导出</span>
+						</li>
+					</ul>
+
+					<div class="hero-actions">
+						<a id="primary-download-btn" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest" class="btn btn-primary">
+							<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M12 3v12"/>
+								<path d="m7 10 5 5 5-5"/>
+								<path d="M5 21h14"/>
+							</svg>
+							<span id="primary-download-label-en" data-i18n="en">Download v1.0.0 · x64 installer</span>
+							<span id="primary-download-label-zh" data-i18n="zh">下载 v1.0.0 · x64 安装版</span>
+						</a>
+						<a href="#download" class="btn btn-secondary">
+							<span data-i18n="en">Other downloads</span>
+							<span data-i18n="zh">全部下载包</span>
+						</a>
+					</div>
+
+					<p id="release-status-en" class="status-line" data-i18n="en" aria-live="polite">
+						Windows 10 / 11 · Native x64 and ARM64 · .NET 10 WPF · MIT license
+					</p>
+					<p id="release-status-zh" class="status-line" data-i18n="zh" aria-live="polite">
+						支持 Windows 10 / 11 · 原生 x64 与 ARM64 · .NET 10 WPF · MIT 开源协议
+					</p>
+				</div>
+
+				<figure class="hero-visual">
+					<button
+						type="button"
+						class="screenshot-trigger"
+						data-lightbox-src="images/overview-dark.png"
+						data-lightbox-caption-en="Dark theme directory tree showing UTF-8, UTF-8 BOM, UTF-16 LE, GBK and Mixed line endings highlighted semantically."
+						data-lightbox-caption-zh="深色主题目录树视图：常规 UTF-8/ASCII 保持中性，GBK、UTF-8 BOM、UTF-16 LE 与 Mixed 混用换行符按语义着色区分。"
+						aria-label="Enlarge main directory tree screenshot">
+						<img src="images/overview-dark.png" alt="Simple File Encoding Viewer dark theme showing a scanned workspace with encodings, line endings and confidence scores" width="1600" height="801" fetchpriority="high" class="screenshot-img">
+					</button>
+					<figcaption>
+						<span data-i18n="en">Directory tree overview in dark mode, highlighting BOMs, legacy encodings and mixed line endings at a glance.</span>
+						<span data-i18n="zh">深色模式下的目录树总览，BOM 标记、历史编码与混用换行符一目了然。</span>
+					</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section id="encodings" class="section section-alt">
+			<div class="container">
+				<div class="section-head">
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+						<span data-i18n="en">What it detects</span>
+						<span data-i18n="zh">支持的编码与换行符检测</span>
+					</h2>
+					<p data-i18n="en">Every file is opened strictly read-only with shared read/write access (<code>FileShare.ReadWrite</code>), leaving active editors, compilers and Git hooks untouched.</p>
+					<p data-i18n="zh">所有文件均以共享只读方式（<code>FileShare.ReadWrite</code>）读取，绝不修改磁盘文件，也不会锁死正在被编辑器、编译器或 Git 访问的项目目录。</p>
+				</div>
+
+				<ul class="formats-list">
+					<li class="format-row fmt-utf">
+						<span class="format-name">
+							<span data-i18n="en">Unicode &amp; ASCII</span>
+							<span data-i18n="zh">Unicode 与 ASCII</span>
+						</span>
+						<code class="format-exts">ASCII · UTF-8 · UTF-8 BOM · UTF-16 · UTF-32</code>
+						<p data-i18n="en">Exact BOM signature detection (<code>UTF-8 BOM</code>, <code>UTF-16 LE/BE</code>, <code>UTF-32 LE/BE</code>), hardware-accelerated full-stream <code>ASCII</code> and <code>UTF-8</code> validation, plus BOM-less <code>UTF-16 LE/BE</code> detection for Windows resource and script files.</p>
+						<p data-i18n="zh">精确匹配 BOM 字节序标记（<code>UTF-8 BOM</code>、<code>UTF-16 LE/BE</code>、<code>UTF-32 LE/BE</code>），结合硬件向量化的全文件流式 <code>ASCII</code> 与无 BOM <code>UTF-8</code> 校验，并支持识别无 BOM 的 Windows <code>UTF-16 LE/BE</code> 脚本与资源文件。</p>
+					</li>
+					<li class="format-row fmt-cjk">
+						<span class="format-name">
+							<span data-i18n="en">CJK &amp; Legacy code pages</span>
+							<span data-i18n="zh">中文、东亚与历史代码页</span>
+						</span>
+						<code class="format-exts">GB18030 · GBK · GB2312 · Big5 · Shift_JIS · Windows-1252</code>
+						<p data-i18n="en">Combines <code>UTF.Unknown</code> statistical models with Chinese byte-range and character-frequency refinement to distinguish <code>GB2312</code>, <code>GBK</code>, 4-byte <code>GB18030</code> and <code>Big5</code> alongside <code>Shift_JIS</code>, <code>EUC-JP</code>, <code>EUC-KR</code>, <code>Windows-1252</code> and <code>ISO-8859-1</code>.</p>
+						<p data-i18n="zh">结合 <code>UTF.Unknown</code> 统计模型与中文编码字节区间、常用字打分细化规则，准确区分 <code>GB2312</code>、<code>GBK</code>、四字节 <code>GB18030</code> 与繁体 <code>Big5</code>，同时覆盖 <code>Shift_JIS</code>、<code>EUC-JP</code>、<code>EUC-KR</code>、<code>Windows-1252</code> 与 <code>ISO-8859-1</code>。</p>
+					</li>
+					<li class="format-row fmt-eol">
+						<span class="format-name">
+							<span data-i18n="en">Line endings &amp; binary filter</span>
+							<span data-i18n="zh">换行符与二进制过滤</span>
+						</span>
+						<code class="format-exts">CRLF · LF · CR · Mixed · NUL filter</code>
+						<p data-i18n="en">Streams through large files to catch mixed <code>CRLF</code> + <code>LF</code> endings anywhere in the file, reads <code>UTF-16</code> / <code>UTF-32</code> newlines at native code-unit width, and filters out extensionless binary files automatically via NUL-byte inspection.</p>
+						<p data-i18n="zh">流式遍历大文件全量内容以捕获任意位置的 <code>CRLF</code> / <code>LF</code> 混用（<code>Mixed</code>），按原生双字节/四字节步长解析 <code>UTF-16</code> / <code>UTF-32</code> 换行符，并通过 NUL 字节检测自动剔除无扩展名二进制文件。</p>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<section id="features" class="section">
+			<div class="container">
+				<div class="section-head">
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+						<span data-i18n="en">Built for repository &amp; folder audits</span>
+						<span data-i18n="zh">面向代码库与目录巡检的完整闭环</span>
+					</h2>
+				</div>
+
+				<ul class="features-list">
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+							<span data-i18n="en">Parallel recursive scanning</span>
+							<span data-i18n="zh">多核递归扫描与目录降噪</span>
+						</h3>
+						<p data-i18n="en">Scans source, config, script and markup trees across CPU cores with live progress and instant <kbd>Esc</kbd> cancellation. Build and VCS folders (<code>bin</code>, <code>obj</code>, <code>node_modules</code>, <code>.git</code>, <code>dist</code>) are skipped by default and can be included with one checkbox.</p>
+						<p data-i18n="zh">多核并行遍历源码、配置、脚本与文档目录，支持实时进度反馈与 <kbd>Esc</kbd> 随时中止。默认跳过 <code>bin</code>、<code>obj</code>、<code>node_modules</code>、<code>.git</code>、<code>dist</code> 等构建与版本库目录，也可勾选一键纳入扫描。</p>
+					</li>
+
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+							<span data-i18n="en">Combination filter bar</span>
+							<span data-i18n="zh">关键词 + 编码 + 换行符组合筛选</span>
+						</h3>
+						<p data-i18n="en">Narrow thousands of scanned files in real time by file name or relative path (<kbd>Ctrl+F</kbd>), detected encoding and line-ending type while keeping the parent folder hierarchy intact for context.</p>
+						<p data-i18n="zh">按文件名或路径关键词（<kbd>Ctrl+F</kbd>）、编码类型与换行符下拉框实时组合过滤，同时自动保留命中文件的父级目录层级，方便定位问题文件所在模块。</p>
+					</li>
+
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15h4"/><path d="M7 11h8"/><path d="M7 7h11"/></svg>
+							<span data-i18n="en">Grouped Summary &amp; cross-filtering</span>
+							<span data-i18n="zh">分类汇总窗口与联动反查</span>
+						</h3>
+						<p data-i18n="en">Open the <strong>Summary</strong> window to see file counts grouped by encoding and by line ending. Right-click any group and pick <em>Filter in Main Window</em> to isolate every matching file immediately.</p>
+						<p data-i18n="zh">打开<strong>汇总</strong>窗口即可查看按编码与按换行符归类的文件数量分布；在任意分组上右键选择<em>“在主窗口中筛选”</em>，即可一键跳回主表单独列出该类文件。</p>
+					</li>
+
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+							<span data-i18n="en">Two-sheet Excel (.xlsx) export</span>
+							<span data-i18n="zh">双工作表 Excel (.xlsx) 报告导出</span>
+						</h3>
+						<p data-i18n="en">Export scan results (<kbd>Ctrl+E</kbd>) to a clean <code>.xlsx</code> workbook containing both the indented directory tree (<em>Files</em>) and the grouped breakdown (<em>Summary</em>) with frozen header rows and auto-fitted columns.</p>
+						<p data-i18n="zh">按 <kbd>Ctrl+E</kbd> 即可将当前扫描结果导出为标准 <code>.xlsx</code> 工作簿，同时包含带层级缩进的完整目录清单（<em>Files</em>）与分组统计表（<em>Summary</em>），自动冻结首行并适配各列宽度。</p>
+					</li>
+
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+							<span data-i18n="en">Explorer integration &amp; quick actions</span>
+							<span data-i18n="zh">资源管理器集成与快捷文件操作</span>
+						</h3>
+						<p data-i18n="en">Start a scan by dragging a folder onto the window, passing a directory path on the command line, or right-clicking any folder in File Explorer. Double-click any file row to open it, reveal it in Explorer or copy its path (<kbd>Ctrl+C</kbd>).</p>
+						<p data-i18n="zh">支持拖拽目录或文件入窗、命令行传参启动，以及在资源管理器文件夹右键菜单直接发起扫描；在任意行可双击打开文件、在资源管理器中定位，或一键复制完整路径（<kbd>Ctrl+C</kbd>）与文件名。</p>
+					</li>
+
+					<li class="feature">
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+							<span data-i18n="en">Themes, bilingual UI &amp; ARM64</span>
+							<span data-i18n="zh">深浅主题、中英热切与双架构原生</span>
+						</h3>
+						<p data-i18n="en">Switch live between <strong>System</strong>, <strong>Light</strong> and <strong>Dark</strong> themes (with native Windows 11 dark title bars) and between <strong>English</strong> and <strong>简体中文</strong>, running natively on both x64 PCs and ARM64 devices.</p>
+						<p data-i18n="zh">支持<strong>跟随系统 / 浅色 / 深色</strong>主题热切换（同步适配 Windows 11 原生深色标题栏）以及 <strong>简体中文 / English</strong> 界面即时切换，原生编译覆盖 x64 台式机与 ARM64 设备。</p>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<section id="screenshots" class="section section-alt">
+			<div class="container">
+				<div class="section-head">
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21"/></svg>
+						<span data-i18n="en">Screenshots</span>
+						<span data-i18n="zh">界面预览</span>
+					</h2>
+					<p data-i18n="en">Click any screenshot to inspect it at full resolution.</p>
+					<p data-i18n="zh">点击任意截图可放大查看高清原图。</p>
+				</div>
+
+				<div class="preview-grid">
+					<figure class="preview-card">
+						<button
+							type="button"
+							class="screenshot-trigger"
+							data-lightbox-src="images/filter-light.png"
+							data-lightbox-caption-en="Light theme in Simplified Chinese filtering files by path keyword while preserving parent directory structure."
+							data-lightbox-caption-zh="浅色主题与简体中文界面：输入路径关键词实时过滤匹配文件，并完整保留父级目录上下文。"
+							aria-label="Enlarge light theme live filter screenshot">
+							<img src="images/filter-light.png" alt="Light theme in Simplified Chinese filtering files by keyword with encoding and line-ending dropdowns" width="1600" height="648" loading="lazy" class="screenshot-img">
+						</button>
+						<figcaption>
+							<span data-i18n="en"><strong>Light theme &amp; live filtering (<kbd>Ctrl+F</kbd>).</strong> Filter by path keyword, encoding and line ending in English or Simplified Chinese.</span>
+							<span data-i18n="zh"><strong>浅色主题与实时组合筛选（<kbd>Ctrl+F</kbd>）。</strong> 按路径关键词、编码与换行符快速收敛目标文件。</span>
+						</figcaption>
+					</figure>
+
+					<figure class="preview-card">
+						<button
+							type="button"
+							class="screenshot-trigger"
+							data-lightbox-src="images/summary-dark.png"
+							data-lightbox-caption-en="Grouped Summary window breaking down scanned files by encoding and line ending, with right-click quick filtering back to the main window."
+							data-lightbox-caption-zh="分类汇总窗口：按字符编码与换行符汇总全部文件数量及明细，支持右键一键跳回主窗口筛选对应类别。"
+							aria-label="Enlarge grouped summary window screenshot">
+							<img src="images/summary-dark.png" alt="Dark theme Summary window grouping scanned files by encoding and line ending" width="1600" height="839" loading="lazy" class="screenshot-img">
+						</button>
+						<figcaption>
+							<span data-i18n="en"><strong>Summary breakdown.</strong> Review file counts per encoding and line ending, or right-click a group to filter it in the main tree.</span>
+							<span data-i18n="zh"><strong>编码与换行符汇总视图。</strong> 按类别汇总文件占比与列表，右键任意分组即可联动主窗口单独筛选。</span>
+						</figcaption>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<section id="download" class="section">
+			<div class="container">
+				<div class="section-head">
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+						<span id="download-heading">
+							<span data-i18n="en">Download</span>
+							<span data-i18n="zh">下载</span>
+						</span>
+					</h2>
+					<p data-i18n="en">Windows 10 (19041 or later) or Windows 11, natively compiled for both x64 and ARM64. Every release ships 4 clean executables:</p>
+					<p data-i18n="zh">支持 Windows 10（19041 及以上）与 Windows 11，提供原生 x64 与 ARM64 编译版本。每次发版固定提供 4 个安装包与单文件便携版：</p>
+				</div>
+
+				<div class="matrix-card">
+					<div tabindex="0" role="region" aria-labelledby="download-heading" class="table-wrapper">
+						<table class="download-table">
+							<caption class="visually-hidden">Simple File Encoding Viewer download packages</caption>
+							<thead>
+								<tr>
+									<th scope="col">
+										<span data-i18n="en">Architecture</span>
+										<span data-i18n="zh">系统架构</span>
+									</th>
+									<th scope="col">
+										<span data-i18n="en">Installer (.exe, framework-dependent)</span>
+										<span data-i18n="zh">安装版 (.exe，框架依赖 · 推荐)</span>
+									</th>
+									<th scope="col">
+										<span data-i18n="en">Portable single-file (.exe, self-contained)</span>
+										<span data-i18n="zh">单文件便携版 (.exe，自包含免安装)</span>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">
+										Windows x64
+										<span class="arch-hint">
+											<span data-i18n="en">most PCs</span>
+											<span data-i18n="zh">绝大多数电脑</span>
+										</span>
+									</th>
+									<td data-col-label="Installer">
+										<a class="dl-link dl-link-recommended" data-slot="Win64-Installer" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">
+											<span class="dl-label" data-i18n="en">x64 Installer</span>
+											<span class="dl-label" data-i18n="zh">x64 安装版</span>
+											<span class="dl-size">(7.9 MB)</span>
+										</a>
+									</td>
+									<td data-col-label="Portable">
+										<a class="dl-link" data-slot="Win64-Portable" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">
+											<span class="dl-label" data-i18n="en">x64 Portable</span>
+											<span class="dl-label" data-i18n="zh">x64 便携版</span>
+											<span class="dl-size">(77.7 MB)</span>
+										</a>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">
+										Windows ARM64
+										<span class="arch-hint">
+											<span data-i18n="en">Snapdragon / Surface Pro</span>
+											<span data-i18n="zh">骁龙本 / Surface Pro</span>
+										</span>
+									</th>
+									<td data-col-label="Installer">
+										<a class="dl-link" data-slot="ARM64-Installer" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">
+											<span class="dl-label" data-i18n="en">ARM64 Installer</span>
+											<span class="dl-label" data-i18n="zh">ARM64 安装版</span>
+											<span class="dl-size">(7.2 MB)</span>
+										</a>
+									</td>
+									<td data-col-label="Portable">
+										<a class="dl-link" data-slot="ARM64-Portable" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">
+											<span class="dl-label" data-i18n="en">ARM64 Portable</span>
+											<span class="dl-label" data-i18n="zh">ARM64 便携版</span>
+											<span class="dl-size">(72.9 MB)</span>
+										</a>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+
+				<ul class="download-notes" data-i18n="en">
+					<li><strong>Installer (recommended)</strong>: Compact download (~7–8 MB). Automatically downloads and installs the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 Desktop Runtime</a> if missing, installs to <code>C:\Program Files\RainbowWolfer\Simple File Encoding Viewer\</code>, and optionally adds <em>"Scan Encoding with Simple File Encoding Viewer"</em> to the Windows folder context menu.</li>
+					<li><strong>Portable single-file</strong>: Self-contained single <code>.exe</code> (~73–78 MB) with the .NET 10 runtime bundled inside. Needs no installation and no admin rights: place it in any folder or on a USB drive and launch it directly.</li>
+				</ul>
+				<ul class="download-notes" data-i18n="zh">
+					<li><strong>安装版（推荐）</strong>：体积小巧（约 7–8 MB），缺少 <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 桌面运行时</a> 时会自动引导下载安装，默认装入 <code>C:\Program Files\RainbowWolfer\Simple File Encoding Viewer\</code>，并可按需注册资源管理器文件夹右键菜单<em>“使用简易文件编码查看器扫描编码”</em>。</li>
+					<li><strong>单文件便携版</strong>：内置完整 .NET 10 运行时的独立单文件 <code>.exe</code>（约 73–78 MB），无需安装、无需管理员权限，放到任意目录或 U 盘双击即用。</li>
+				</ul>
+
+				<div class="download-meta">
+					<a id="release-page-link" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">
+						<span data-i18n="en">Release notes</span>
+						<span data-i18n="zh">发布说明</span>
+					</a>
+					<span aria-hidden="true">·</span>
+					<a id="checksums-link" href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest">SHA256SUMS.txt</a>
+					<span aria-hidden="true">·</span>
+					<a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases">
+						<span data-i18n="en">All releases</span>
+						<span data-i18n="zh">历史版本</span>
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<section id="faq" class="section section-alt" aria-labelledby="faq-heading">
+			<div class="container container-narrow">
+				<div class="section-head">
+					<h2 id="faq-heading" class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></svg>
+						<span data-i18n="en">FAQ</span>
+						<span data-i18n="zh">常见问题</span>
+					</h2>
+				</div>
+
+				<div class="faq-list">
+					<details open>
+						<summary>
+							<span data-i18n="en">Does it ever modify or convert my files?</span>
+							<span data-i18n="zh">这款工具会修改或批量转换我的源文件吗？</span>
+						</summary>
+						<p data-i18n="en">No. Simple File Encoding Viewer is strictly a read-only inspection tool. Every file is opened with <code>FileAccess.Read</code> and <code>FileShare.ReadWrite</code>, making it safe to run against live repositories, customer codebases and shared directories without touching a single byte on disk.</p>
+						<p data-i18n="zh">不会。Simple File Encoding Viewer 是一款纯粹的只读检查工具，所有文件均以 <code>FileAccess.Read</code> 与 <code>FileShare.ReadWrite</code> 打开，可放心地对正在开发的代码仓库、客户源码包或共享目录执行巡检，不会改动磁盘上的任何字节。</p>
+					</details>
+
+					<details>
+						<summary>
+							<span data-i18n="en">Windows SmartScreen warns me on first launch. Is it safe?</span>
+							<span data-i18n="zh">首次运行安装包或便携版时遇到 Windows SmartScreen 提示怎么办？</span>
+						</summary>
+						<p data-i18n="en">Simple File Encoding Viewer is an independent open-source project and is not signed with a paid commercial code-signing certificate, so Windows may show <em>"Windows protected your PC"</em> the first time. Click <strong>More info → Run anyway</strong>. Every release binary is compiled directly by GitHub Actions from the public repository and can be verified against <code>SHA256SUMS.txt</code>.</p>
+						<p data-i18n="zh">本项目为个人开源软件，未购买商业代码签名证书，首次运行时 Windows 可能会提示<em>“Windows 已保护你的电脑”</em>，点击<strong>“更多信息 → 仍要运行”</strong>即可。所有发行包均由 GitHub Actions 从公开源码自动编译产出，可通过 <code>SHA256SUMS.txt</code> 校验文件哈希。</p>
+					</details>
+
+					<details>
+						<summary>
+							<span data-i18n="en">How does it distinguish UTF-8, GBK/GB18030 and mixed line endings in large files?</span>
+							<span data-i18n="zh">它是如何区分无 BOM 的 UTF-8、GBK/GB18030 以及大文件中的混用换行符的？</span>
+						</summary>
+						<p data-i18n="en">It checks BOM headers first, then streams through large files so non-ASCII bytes or stray <code>LF</code> / <code>CRLF</code> transitions occurring past the first 64 KB are still caught. Non-ASCII samples are validated against UTF-8 and scored across <code>UTF.Unknown</code> plus Chinese byte-range rules (<code>GB2312</code>, <code>GBK</code>, 4-byte <code>GB18030</code>, <code>Big5</code>) and BOM-less <code>UTF-16</code> heuristics.</p>
+						<p data-i18n="zh">检测器优先匹配 BOM 头；对于无 BOM 的大文件会按块流式扫描全文件，即使非 ASCII 字符或零星混入的 <code>LF</code> / <code>CRLF</code> 出现在 64 KB 之后也能准确捕获。非 ASCII 样本会结合 UTF-8 严格字节校验、<code>UTF.Unknown</code> 统计模型、中文编码区间打分（<code>GB2312</code>、<code>GBK</code>、四字节 <code>GB18030</code>、<code>Big5</code>）以及无 BOM <code>UTF-16</code> 启发式规则综合判定。</p>
+					</details>
+
+					<details>
+						<summary>
+							<span data-i18n="en">Does it send any telemetry or network requests?</span>
+							<span data-i18n="zh">软件会联网上传数据或收集遥测信息吗？</span>
+						</summary>
+						<p data-i18n="en">Zero. Simple File Encoding Viewer runs 100% offline on your machine. It contains no analytics, no telemetry, no background updater service and makes zero network requests.</p>
+						<p data-i18n="zh">完全不会。Simple File Encoding Viewer 是 100% 纯本地离线工具，零遥测、零统计、无后台常驻服务，也不会发起任何网络请求。</p>
+					</details>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<div class="container footer-inner">
+			<div class="footer-brand">
+				<img src="favicon.svg" alt="" width="20" height="20">
+				<span>Simple File Encoding Viewer by <a href="https://github.com/RainbowWolfer">RainbowWolfer</a> · MIT license</span>
+			</div>
+			<nav aria-label="Footer">
+				<ul class="footer-links">
+					<li><a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer">GitHub</a></li>
+					<li><a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/releases/latest"><span data-i18n="en">Releases</span><span data-i18n="zh">发行版</span></a></li>
+					<li><a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/issues/new?template=bug_report.yml"><span data-i18n="en">Report a bug</span><span data-i18n="zh">反馈 Bug</span></a></li>
+					<li><a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/issues/new?template=feature_request.yml"><span data-i18n="en">Request a feature</span><span data-i18n="zh">功能建议</span></a></li>
+					<li><a href="https://github.com/RainbowWolfer/SimpleFileEncodingViewer/blob/main/CHANGELOG.md"><span data-i18n="en">Changelog</span><span data-i18n="zh">更新日志</span></a></li>
+				</ul>
+			</nav>
+		</div>
+	</footer>
+
+	<dialog id="lightbox-dialog" class="lightbox-dialog" aria-labelledby="lightbox-caption" closedby="any">
+		<form method="dialog" class="lightbox-bar">
+			<p id="lightbox-caption" class="lightbox-caption"></p>
+			<button type="submit" class="btn btn-secondary lightbox-close" aria-label="Close image preview">
+				<span data-i18n="en">Close</span>
+				<span data-i18n="zh">关闭</span>
+			</button>
+		</form>
+		<img id="lightbox-image" src="" alt="" class="lightbox-image">
+	</dialog>
+
+	<script src="app.js" defer></script>
+</body>
+</html>

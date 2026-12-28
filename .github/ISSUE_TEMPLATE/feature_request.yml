@@ -1,0 +1,45 @@
+name: Feature Request
+description: Suggest an encoding detection improvement, filter enhancement, or UX refinement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea that fits Simple File Encoding Viewer's lightweight read-only workflow? Share the details below!
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Encoding / Charset Detection
+        - Line Ending Analysis
+        - Directory Filtering / Ignore Rules
+        - Summary View & Excel (.xlsx) Export
+        - UI / Theme / Keyboard & Touch Navigation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What real-world folder inspection pain point would this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context
+      description: Add any sample files, references, or mockups here.

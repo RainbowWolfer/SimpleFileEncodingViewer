@@ -1,0 +1,78 @@
+name: Bug Report
+description: Report a crash, encoding misdetection, line-ending mismatch, or UI bug
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Filling in the details below helps us reproduce and fix it quickly.
+        *(If attaching a sample file, please redact any private or sensitive text first.)*
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Simple File Encoding Viewer Version
+      description: Which version are you running? (e.g. v1.0.0, or commit hash if built from source)
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows Version & Architecture
+      description: Your OS version and CPU architecture
+      placeholder: "Windows 11 24H2 (x64) / Surface Pro (ARM64)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-type
+    attributes:
+      label: Package Type
+      options:
+        - Installer (.exe, framework-dependent)
+        - Portable single-file (.exe, self-contained)
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: sample-details
+    attributes:
+      label: Actual File Encoding & Line Ending (if applicable)
+      placeholder: "e.g. GBK without BOM, ~120 KB, CRLF, misdetected as ..."
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Step-by-step instructions to reproduce the issue.
+      placeholder: |
+        1. Open Simple File Encoding Viewer
+        2. Scan folder '...'
+        3. Filter or click '...'
+        4. Observe result
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots / Minimal Sample / Error Text
+      description: Attach screenshots, hex bytes, or a small anonymized sample file if helpful.
