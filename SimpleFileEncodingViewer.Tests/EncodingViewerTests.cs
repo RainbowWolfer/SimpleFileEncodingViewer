@@ -230,6 +230,14 @@ public sealed class EncodingViewerTests {
 
 			FileTreeNode summary = EncodingSummaryBuilder.Build(root);
 			Assert.Equal(2, summary.Children.Count);
+			Assert.All(summary.Children[0].Children, g => {
+				Assert.Equal(SummaryFilterKind.Encoding, g.FilterKind);
+				Assert.False(string.IsNullOrWhiteSpace(g.FilterValue));
+			});
+			Assert.All(summary.Children[1].Children, g => {
+				Assert.Equal(SummaryFilterKind.LineEnding, g.FilterKind);
+				Assert.False(string.IsNullOrWhiteSpace(g.FilterValue));
+			});
 
 			string xlsxPath = Path.Combine(tempDir, "report.xlsx");
 			await ExcelExportService.ExportAsync(xlsxPath, root);

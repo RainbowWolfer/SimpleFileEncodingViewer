@@ -8,16 +8,23 @@ namespace SimpleFileEncodingViewer.Models;
 
 public enum EncodingCategory {
 	Normal = 0,
-	Legacy = 1,
-	Warning = 2,
-	Error = 3,
-	Folder = 4
+	UnicodeBom = 1,
+	Legacy = 2,
+	Warning = 3,
+	Error = 4,
+	Folder = 5
 }
 
 public enum LineEndingCategory {
 	None = 0,
 	Normal = 1,
 	Warning = 2
+}
+
+public enum SummaryFilterKind {
+	None = 0,
+	Encoding = 1,
+	LineEnding = 2
 }
 
 public sealed class FileTreeNode : INotifyPropertyChanged {
@@ -34,6 +41,8 @@ public sealed class FileTreeNode : INotifyPropertyChanged {
 	public int FileCount { get; set; }
 	public EncodingCategory EncodingKind { get; set; }
 	public LineEndingCategory LineEndingKind { get; set; }
+	public SummaryFilterKind FilterKind { get; init; }
+	public string? FilterValue { get; init; }
 	public FileTreeNode? Parent { get; set; }
 
 	public int Depth {

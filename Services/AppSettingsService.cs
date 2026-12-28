@@ -74,7 +74,7 @@ public static class AppSettingsService {
 	}
 
 	private static AppSettings Sanitize(AppSettings settings) {
-		if (double.IsNaN(settings.WindowWidth) || settings.WindowWidth < 860 || settings.WindowWidth > 7680) {
+		if (double.IsNaN(settings.WindowWidth) || settings.WindowWidth < 900 || settings.WindowWidth > 7680) {
 			settings.WindowWidth = 1120;
 		}
 

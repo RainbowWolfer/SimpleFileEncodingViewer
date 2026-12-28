@@ -25,13 +25,15 @@ public static class EncodingSummaryBuilder {
 			LocText.Res(static () => Strings.SummarySectionEncoding),
 			LocText.Res(() => Loc.Format(Strings.SummarySectionEncodingDetail, encodingOrdered.Count, total)),
 			encodingOrdered,
-			LocText.Res(static () => Strings.UnknownEncoding)));
+			LocText.Res(static () => Strings.UnknownEncoding),
+			SummaryFilterKind.Encoding));
 
 		root.Children.Add(BuildSection(
 			LocText.Res(static () => Strings.SummarySectionLineEnding),
 			LocText.Res(() => Loc.Format(Strings.SummarySectionLineEndingDetail, lineEndingOrdered.Count, total)),
 			lineEndingOrdered,
-			LocText.Res(static () => Strings.UnknownLineEnding)));
+			LocText.Res(static () => Strings.UnknownLineEnding),
+			SummaryFilterKind.LineEnding));
 
 		root.NotifyChildrenChanged();
 		root.IsExpanded = true;
@@ -42,7 +44,8 @@ public static class EncodingSummaryBuilder {
 		LocText sectionName,
 		LocText sectionDetail,
 		List<KeyValuePair<string, List<FileTreeNode>>> groups,
-		LocText unknownKey) {
+		LocText unknownKey,
+		SummaryFilterKind filterKind) {
 		int total = groups.Sum(kv => kv.Value.Count);
 		FileTreeNode section = new() {
 			Name = sectionName.Resolve(),
@@ -61,6 +64,8 @@ public static class EncodingSummaryBuilder {
 				Name = label,
 				FullPath = "",
 				IsDirectory = true,
+				FilterKind = filterKind,
+				FilterValue = label,
 				EncodingDisplayText = LocText.Res(() => Loc.Format(Strings.SummaryGroupCount, count)),
 				DetailText = LocText.Res(() => Loc.Format(Strings.SummaryGroupDetail, label, count)),
 				IsExpanded = false

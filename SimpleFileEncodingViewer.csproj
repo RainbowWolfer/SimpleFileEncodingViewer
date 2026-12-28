@@ -8,7 +8,7 @@
 		<DebugType>embedded</DebugType>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>AppIcon.ico</ApplicationIcon>
-		<DefaultItemExcludes>$(DefaultItemExcludes);SimpleFileEncodingViewer.Tests\**;Installer\**;Nugets\**</DefaultItemExcludes>
+		<DefaultItemExcludes>$(DefaultItemExcludes);SimpleFileEncodingViewer.Tests\**;Installer\**;Nugets\**;docs\**;Scripts\**;release-artifacts\**;.github\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<ItemGroup>

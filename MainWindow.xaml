@@ -10,7 +10,7 @@
 	Title="{loc:Loc Key=AppTitle}"
 	Width="1120"
 	Height="640"
-	MinWidth="880"
+	MinWidth="900"
 	MinHeight="440"
 	AllowDrop="True"
 	Background="{DynamicResource AppBackground}"
@@ -19,122 +19,156 @@
 	PreviewKeyDown="Window_PreviewKeyDown"
 	UseLayoutRounding="True"
 	mc:Ignorable="d">
-	<DockPanel Margin="16">
-		<!-- Row 1: Path, primary Scan/Cancel CTA, Theme & Language -->
-		<DockPanel Margin="0,0,0,10" DockPanel.Dock="Top" LastChildFill="True">
-			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+	<DockPanel Margin="14,12,14,10">
+		<!-- Row 1: Responsive Grid — PathBox (*) + Primary Scan/Cancel CTA + Theme/Language -->
+		<Grid Margin="0,0,0,8" DockPanel.Dock="Top">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" MinWidth="180" />
+				<ColumnDefinition Width="Auto" />
+			</Grid.ColumnDefinitions>
+			<TextBox
+				x:Name="PathBox"
+				Grid.Column="0"
+				Style="{StaticResource RoundedTextBox}"
+				Margin="0,0,8,0"
+				AllowDrop="True"
+				KeyDown="PathBox_KeyDown"
+				MaxLength="1024"
+				PreviewDragOver="Window_DragOver"
+				PreviewDrop="Window_Drop"
+				Tag="{loc:Loc Key=PathTooltip}"
+				ToolTip="{loc:Loc Key=PathTooltip}" />
+			<StackPanel Grid.Column="1" Orientation="Horizontal">
 				<Button
 					x:Name="BrowseButton"
 					Style="{StaticResource OutlineButton}"
-					Click="Browse_Click"
-					Content="{loc:Loc Key=Browse}" />
+					Click="Browse_Click">
+					<TextBlock Text="{loc:Loc Key=Browse}" TextWrapping="NoWrap" />
+				</Button>
 				<Button
 					x:Name="ScanButton"
 					Style="{StaticResource PrimaryButton}"
-					Click="Scan_Click"
-					Content="{loc:Loc Key=Scan}" />
+					Click="Scan_Click">
+					<TextBlock Text="{loc:Loc Key=Scan}" TextWrapping="NoWrap" />
+				</Button>
 				<Button
 					x:Name="CancelButton"
 					Style="{StaticResource DangerButton}"
 					Click="Cancel_Click"
-					Content="{loc:Loc Key=Cancel}"
-					Visibility="Collapsed" />
+					Visibility="Collapsed">
+					<TextBlock Text="{loc:Loc Key=Cancel}" TextWrapping="NoWrap" />
+				</Button>
 				<ComboBox
 					x:Name="ThemeCombo"
 					Style="{StaticResource RoundedComboBox}"
-					Width="104"
+					Width="98"
 					Margin="0,0,8,0"
 					SelectionChanged="ThemeCombo_SelectionChanged"
 					ToolTip="{loc:Loc Key=ThemeTooltip}" />
 				<ComboBox
 					x:Name="LanguageCombo"
 					Style="{StaticResource RoundedComboBox}"
-					Width="96"
+					Width="92"
 					Margin="0"
 					SelectionChanged="LanguageCombo_SelectionChanged"
 					ToolTip="{loc:Loc Key=Language}" />
 			</StackPanel>
-			<TextBox
-				x:Name="PathBox"
-				Style="{StaticResource RoundedTextBox}"
-				Margin="0,0,10,0"
-				AllowDrop="True"
-				KeyDown="PathBox_KeyDown"
-				PreviewDragOver="Window_DragOver"
-				PreviewDrop="Window_Drop"
-				Tag="{loc:Loc Key=PathTooltip}"
-				ToolTip="{loc:Loc Key=PathTooltip}" />
-		</DockPanel>
+		</Grid>
 
-		<!-- Row 2: Filter bar & secondary view/export actions -->
-		<DockPanel Margin="0,0,0,10" DockPanel.Dock="Top" LastChildFill="True">
-			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+		<!-- Row 2: Collision-proof responsive Grid — Flexible FilterBox with inline clear (×) + Dropdowns + Spacer + View Actions -->
+		<Grid Margin="0,0,0,10" DockPanel.Dock="Top">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="2*" MinWidth="136" MaxWidth="260" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="*" MinWidth="12" />
+				<ColumnDefinition Width="Auto" />
+			</Grid.ColumnDefinitions>
+
+			<Grid Grid.Column="0">
+				<TextBox
+					x:Name="FilterBox"
+					Style="{StaticResource CompactTextBox}"
+					Padding="8,0,26,0"
+					MaxLength="256"
+					Tag="{loc:Loc Key=FilterPlaceholder}"
+					TextChanged="Filter_Changed" />
+				<Button
+					x:Name="ClearFilterButton"
+					Style="{StaticResource InlineClearButton}"
+					Click="ClearFilter_Click"
+					ToolTip="{loc:Loc Key=FilterClearAction}"
+					Visibility="Collapsed" />
+			</Grid>
+
+			<ComboBox
+				x:Name="EncodingFilterCombo"
+				Grid.Column="1"
+				Style="{StaticResource CompactComboBox}"
+				Width="128"
+				Margin="6,0,0,0"
+				SelectionChanged="FilterCombo_SelectionChanged" />
+
+			<ComboBox
+				x:Name="LineEndingFilterCombo"
+				Grid.Column="2"
+				Style="{StaticResource CompactComboBox}"
+				Width="124"
+				Margin="6,0,0,0"
+				SelectionChanged="FilterCombo_SelectionChanged" />
+
+			<CheckBox
+				x:Name="IncludeIgnoredCheckBox"
+				Grid.Column="3"
+				Style="{StaticResource ThemedCheckBox}"
+				Margin="10,0,0,0"
+				Checked="IncludeIgnoredCheckBox_Changed"
+				ToolTip="{loc:Loc Key=IncludeIgnoredTooltip}"
+				Unchecked="IncludeIgnoredCheckBox_Changed">
+				<TextBlock Text="{loc:Loc Key=IncludeIgnored}" TextWrapping="NoWrap" />
+			</CheckBox>
+
+			<StackPanel Grid.Column="5" Orientation="Horizontal">
 				<Button
 					x:Name="ExpandAllButton"
 					Style="{StaticResource CompactOutlineButton}"
 					Click="ExpandAll_Click"
-					Content="{loc:Loc Key=ExpandAll}"
-					IsEnabled="False" />
+					IsEnabled="False">
+					<TextBlock Text="{loc:Loc Key=ExpandAll}" TextWrapping="NoWrap" />
+				</Button>
 				<Button
 					x:Name="CollapseAllButton"
 					Style="{StaticResource CompactOutlineButton}"
 					Click="CollapseAll_Click"
-					Content="{loc:Loc Key=CollapseAll}"
-					IsEnabled="False" />
+					IsEnabled="False">
+					<TextBlock Text="{loc:Loc Key=CollapseAll}" TextWrapping="NoWrap" />
+				</Button>
 				<Button
 					x:Name="SummaryButton"
 					Style="{StaticResource CompactOutlineButton}"
 					Click="Summary_Click"
-					Content="{loc:Loc Key=Summary}"
-					IsEnabled="False" />
+					IsEnabled="False">
+					<TextBlock Text="{loc:Loc Key=Summary}" TextWrapping="NoWrap" />
+				</Button>
 				<Button
 					x:Name="ExportButton"
 					Style="{StaticResource CompactOutlineButton}"
 					Margin="0"
 					Click="Export_Click"
-					Content="{loc:Loc Key=Export}"
-					IsEnabled="False" />
+					IsEnabled="False">
+					<TextBlock Text="{loc:Loc Key=Export}" TextWrapping="NoWrap" />
+				</Button>
 			</StackPanel>
-			<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-				<TextBox
-					x:Name="FilterBox"
-					Style="{StaticResource CompactTextBox}"
-					Width="210"
-					Margin="0,0,8,0"
-					Tag="{loc:Loc Key=FilterPlaceholder}"
-					TextChanged="Filter_Changed" />
-				<ComboBox
-					x:Name="EncodingFilterCombo"
-					Style="{StaticResource CompactComboBox}"
-					Width="136"
-					Margin="0,0,8,0"
-					SelectionChanged="FilterCombo_SelectionChanged" />
-				<ComboBox
-					x:Name="LineEndingFilterCombo"
-					Style="{StaticResource CompactComboBox}"
-					Width="130"
-					Margin="0,0,8,0"
-					SelectionChanged="FilterCombo_SelectionChanged" />
-				<Button
-					x:Name="ClearFilterButton"
-					Style="{StaticResource CompactOutlineButton}"
-					Click="ClearFilter_Click"
-					Content="{loc:Loc Key=FilterClear}"
-					Visibility="Collapsed" />
-				<CheckBox
-					x:Name="IncludeIgnoredCheckBox"
-					Style="{StaticResource ThemedCheckBox}"
-					Margin="4,0,8,0"
-					Checked="IncludeIgnoredCheckBox_Changed"
-					Content="{loc:Loc Key=IncludeIgnored}"
-					ToolTip="{loc:Loc Key=IncludeIgnoredTooltip}"
-					Unchecked="IncludeIgnoredCheckBox_Changed" />
-			</StackPanel>
-		</DockPanel>
+		</Grid>
 
-		<StatusBar Margin="0,10,0,0" Background="Transparent" DockPanel.Dock="Bottom">
-			<StatusBarItem>
-				<TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource ChromeFgMuted}" />
+		<StatusBar Margin="0,8,0,0" Background="Transparent" DockPanel.Dock="Bottom">
+			<StatusBarItem Padding="0">
+				<TextBlock
+					x:Name="StatusText"
+					FontSize="12"
+					Foreground="{DynamicResource ChromeFgMuted}"
+					TextTrimming="CharacterEllipsis" />
 			</StatusBarItem>
 		</StatusBar>
 
@@ -163,7 +197,7 @@
 						<DataGridTemplateColumn
 							x:Name="ColName"
 							Width="*"
-							MinWidth="280"
+							MinWidth="260"
 							Header="{loc:Loc Key=ColName}">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
@@ -191,26 +225,31 @@
 						</DataGridTemplateColumn>
 						<DataGridTextColumn
 							x:Name="ColEncoding"
-							Width="136"
+							Width="130"
 							Binding="{Binding EncodingDisplay}"
 							FontFamily="Consolas"
 							Header="{loc:Loc Key=ColEncoding}">
 							<DataGridTextColumn.ElementStyle>
 								<Style TargetType="TextBlock">
 									<Setter Property="VerticalAlignment" Value="Center" />
-									<Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+									<Setter Property="Foreground" Value="{DynamicResource ChromeFgMuted}" />
 									<Style.Triggers>
+										<DataTrigger Binding="{Binding EncodingKind}" Value="{x:Static m:EncodingCategory.UnicodeBom}">
+											<Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+										</DataTrigger>
 										<DataTrigger Binding="{Binding EncodingKind}" Value="{x:Static m:EncodingCategory.Legacy}">
 											<Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+											<Setter Property="FontWeight" Value="SemiBold" />
 										</DataTrigger>
 										<DataTrigger Binding="{Binding EncodingKind}" Value="{x:Static m:EncodingCategory.Warning}">
 											<Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
 										</DataTrigger>
 										<DataTrigger Binding="{Binding EncodingKind}" Value="{x:Static m:EncodingCategory.Error}">
 											<Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+											<Setter Property="FontWeight" Value="SemiBold" />
 										</DataTrigger>
 										<DataTrigger Binding="{Binding EncodingKind}" Value="{x:Static m:EncodingCategory.Folder}">
-											<Setter Property="Foreground" Value="{DynamicResource ChromeFgMuted}" />
+											<Setter Property="Foreground" Value="{DynamicResource ChromeFgSubtle}" />
 										</DataTrigger>
 									</Style.Triggers>
 								</Style>
@@ -218,14 +257,14 @@
 						</DataGridTextColumn>
 						<DataGridTextColumn
 							x:Name="ColLineEnding"
-							Width="100"
+							Width="96"
 							Binding="{Binding LineEndingDisplay}"
 							FontFamily="Consolas"
 							Header="{loc:Loc Key=ColLineEnding}">
 							<DataGridTextColumn.ElementStyle>
 								<Style TargetType="TextBlock">
 									<Setter Property="VerticalAlignment" Value="Center" />
-									<Setter Property="Foreground" Value="{DynamicResource AccentSecondaryTextBrush}" />
+									<Setter Property="Foreground" Value="{DynamicResource ChromeFgMuted}" />
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding LineEndingKind}" Value="{x:Static m:LineEndingCategory.Warning}">
 											<Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
@@ -242,10 +281,14 @@
 							x:Name="ColConfidence"
 							Width="86"
 							Binding="{Binding ConfidenceDisplay}"
-							Header="{loc:Loc Key=ColConfidence}">
+							FontFamily="Consolas"
+							Header="{loc:Loc Key=ColConfidence}"
+							HeaderStyle="{StaticResource RightAlignedColumnHeaderStyle}">
 							<DataGridTextColumn.ElementStyle>
 								<Style TargetType="TextBlock">
 									<Setter Property="VerticalAlignment" Value="Center" />
+									<Setter Property="HorizontalAlignment" Value="Right" />
+									<Setter Property="TextAlignment" Value="Right" />
 									<Setter Property="Foreground" Value="{DynamicResource ChromeFgMuted}" />
 								</Style>
 							</DataGridTextColumn.ElementStyle>
@@ -253,7 +296,7 @@
 						<DataGridTextColumn
 							x:Name="ColDetail"
 							Width="2*"
-							MinWidth="180"
+							MinWidth="170"
 							Binding="{Binding Detail}"
 							Header="{loc:Loc Key=ColDetail}">
 							<DataGridTextColumn.ElementStyle>
@@ -272,13 +315,26 @@
 					</DataGrid.Columns>
 				</DataGrid>
 
-				<TextBlock
-					x:Name="EmptyHint"
+				<StackPanel
+					x:Name="EmptyStatePanel"
 					HorizontalAlignment="Center"
-					VerticalAlignment="Center"
-					FontSize="14"
-					Foreground="{DynamicResource ChromeFgSubtle}"
-					IsHitTestVisible="False" />
+					VerticalAlignment="Center">
+					<TextBlock
+						x:Name="EmptyHint"
+						HorizontalAlignment="Center"
+						FontSize="14"
+						Foreground="{DynamicResource ChromeFgSubtle}"
+						IsHitTestVisible="False" />
+					<Button
+						x:Name="EmptyClearFilterButton"
+						Style="{StaticResource CompactOutlineButton}"
+						Margin="0,10,0,0"
+						HorizontalAlignment="Center"
+						Click="ClearFilter_Click"
+						Visibility="Collapsed">
+						<TextBlock Text="{loc:Loc Key=FilterClearAction}" TextWrapping="NoWrap" />
+					</Button>
+				</StackPanel>
 			</Grid>
 		</c:ClippingBorder>
 	</DockPanel>

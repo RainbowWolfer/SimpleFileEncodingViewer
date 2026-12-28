@@ -157,7 +157,7 @@ public static class EncodingDetector {
 						true,
 						LocText.Res(static () => Strings.DetByBom),
 						bomLineEnding,
-						EncodingCategory.Normal,
+						EncodingCategory.UnicodeBom,
 						bomLeKind);
 				}
 
@@ -334,7 +334,7 @@ public static class EncodingDetector {
 				true,
 				LocText.Res(static () => Strings.DetByBom),
 				bomLe,
-				EncodingCategory.Normal,
+				EncodingCategory.UnicodeBom,
 				bomLeKind);
 		}
 
@@ -374,7 +374,7 @@ public static class EncodingDetector {
 				false,
 				LocText.Res(() => Loc.Format(Strings.DetHeuristic, 0.95)),
 				LocText.Empty,
-				EncodingCategory.Normal);
+				EncodingCategory.UnicodeBom);
 		}
 
 		// Filter out binary files containing NUL bytes (non-UTF-16/UTF-32).
@@ -473,9 +473,11 @@ public static class EncodingDetector {
 		encodingName is "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE";
 
 	private static EncodingCategory ClassifyEncodingCategory(string display) =>
-		display is "ASCII" or "UTF-8" or "UTF-8 BOM" or "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE"
-			? EncodingCategory.Normal
-			: EncodingCategory.Legacy;
+		display switch {
+			"ASCII" or "UTF-8" => EncodingCategory.Normal,
+			"UTF-8 BOM" or "UTF-16 LE" or "UTF-16 BE" or "UTF-32 LE" or "UTF-32 BE" => EncodingCategory.UnicodeBom,
+			_ => EncodingCategory.Legacy
+		};
 
 	private static string? DetectWideEncodingWithoutBom(ReadOnlySpan<byte> data) {
 		if (data.Length < 4 || (data.Length % 2) != 0) {

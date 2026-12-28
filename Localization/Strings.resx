@@ -165,7 +165,7 @@
     <value>Expand / Collapse</value>
   </data>
   <data name="Export" xml:space="preserve">
-    <value>Export</value>
+    <value>Export…</value>
   </data>
   <data name="ExportDefaultName" xml:space="preserve">
     <value>encoding-report.xlsx</value>
@@ -232,25 +232,25 @@
     <value>Summary</value>
   </data>
   <data name="StatusCancelled" xml:space="preserve">
-    <value>Scan cancelled.</value>
+    <value>Scan cancelled</value>
   </data>
   <data name="StatusDirMissing" xml:space="preserve">
-    <value>Directory does not exist.</value>
+    <value>Directory does not exist</value>
   </data>
   <data name="StatusDone" xml:space="preserve">
-    <value>Done: {0} files. Double-click folders to expand/collapse; double-click files to open.</value>
+    <value>Total: {0} files</value>
   </data>
   <data name="StatusFailed" xml:space="preserve">
-    <value>Scan failed.</value>
+    <value>Scan failed</value>
   </data>
   <data name="StatusNoneFound" xml:space="preserve">
-    <value>No detectable files found (bin, obj, node_modules, .git, etc. are skipped).</value>
+    <value>No detectable text files found</value>
   </data>
   <data name="StatusProgress" xml:space="preserve">
-    <value>Detected {0} files — {1}</value>
+    <value>Scanning ({0} files) — {1}</value>
   </data>
   <data name="StatusReady" xml:space="preserve">
-    <value>Select a folder to start scanning.</value>
+    <value>Select or drop a folder to scan</value>
   </data>
   <data name="StatusScanning" xml:space="preserve">
     <value>Scanning…</value>
@@ -268,7 +268,7 @@
     <value>Summary — {0} encodings, {1} line endings, {2} files</value>
   </data>
   <data name="SummaryRootName" xml:space="preserve">
-    <value>Scan Summary</value>
+    <value>Summary</value>
   </data>
   <data name="SummarySectionEncoding" xml:space="preserve">
     <value>By Encoding</value>
@@ -289,10 +289,10 @@
     <value>Double-click a group to expand/collapse; double-click a file to open.</value>
   </data>
   <data name="SummaryTitle" xml:space="preserve">
-    <value>Scan Summary</value>
+    <value>Summary</value>
   </data>
   <data name="SummaryTitleWithCount" xml:space="preserve">
-    <value>Scan Summary — {0} files</value>
+    <value>Summary — {0} files</value>
   </data>
   <data name="SummaryTotalFiles" xml:space="preserve">
     <value>{0} files</value>
@@ -340,7 +340,13 @@
     <value>Exporting…</value>
   </data>
   <data name="StatusFiltered" xml:space="preserve">
-    <value>Showing {0} of {1} files.</value>
+    <value>Showing {0} of {1} files</value>
+  </data>
+  <data name="CtxFilterInMain" xml:space="preserve">
+    <value>Filter in Main Window</value>
+  </data>
+  <data name="FilterClearAction" xml:space="preserve">
+    <value>Clear Filter (Esc)</value>
   </data>
   <data name="ThemeAuto" xml:space="preserve">
     <value>System</value>

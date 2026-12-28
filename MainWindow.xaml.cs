@@ -47,6 +47,46 @@ public partial class MainWindow : Window {
 		UpdateActionButtons();
 	}
 
+	public void ApplyQuickFilter(SummaryFilterKind kind, string value) {
+		if (_flatView.Root is null || string.IsNullOrWhiteSpace(value)) {
+			return;
+		}
+
+		_suppressUiEvents = true;
+		FilterBox.Text = "";
+
+		if (kind == SummaryFilterKind.Encoding) {
+			if (LineEndingFilterCombo.Items.Count > 0) {
+				LineEndingFilterCombo.SelectedIndex = 0;
+			}
+
+			FilterOption? target = EncodingFilterCombo.Items.OfType<FilterOption>()
+				.FirstOrDefault(o => string.Equals(o.Value, value, StringComparison.OrdinalIgnoreCase));
+			if (target is not null) {
+				EncodingFilterCombo.SelectedItem = target;
+			}
+		} else if (kind == SummaryFilterKind.LineEnding) {
+			if (EncodingFilterCombo.Items.Count > 0) {
+				EncodingFilterCombo.SelectedIndex = 0;
+			}
+
+			FilterOption? target = LineEndingFilterCombo.Items.OfType<FilterOption>()
+				.FirstOrDefault(o => string.Equals(o.Value, value, StringComparison.OrdinalIgnoreCase));
+			if (target is not null) {
+				LineEndingFilterCombo.SelectedItem = target;
+			}
+		}
+
+		_suppressUiEvents = false;
+		ApplyFilters();
+
+		if (WindowState == WindowState.Minimized) {
+			WindowState = WindowState.Normal;
+		}
+
+		_ = Activate();
+	}
+
 	private void RestoreSettings() {
 		AppSettings settings = AppSettingsService.Current;
 		Width = Math.Clamp(settings.WindowWidth, MinWidth, SystemParameters.VirtualScreenWidth);
@@ -136,6 +176,7 @@ public partial class MainWindow : Window {
 		if (_flatView.Root is FileTreeNode root) {
 			FileTreeNode.NotifyCultureChangedRecursive(root);
 			RebuildFilterOptions(root, preserveSelection: true);
+			ApplyFilters();
 		} else {
 			RebuildFilterOptions(null);
 		}
@@ -158,9 +199,10 @@ public partial class MainWindow : Window {
 		StatusText.Text = text();
 	}
 
-	private void SetEmpty(Func<string> text) {
+	private void SetEmpty(Func<string> text, bool showClearFilterButton = false) {
 		_emptyText = text;
 		EmptyHint.Text = text();
+		EmptyClearFilterButton.Visibility = showClearFilterButton ? Visibility.Visible : Visibility.Collapsed;
 	}
 
 	private void RefreshDynamicText() {
@@ -385,15 +427,17 @@ public partial class MainWindow : Window {
 			int total = _totalFileCount;
 			SetStatus(() => Loc.Format(Strings.StatusFiltered, matched, total));
 			if (matched == 0) {
-				SetEmpty(() => Strings.EmptyNoFilterMatch);
-				EmptyHint.Visibility = Visibility.Visible;
+				SetEmpty(() => Strings.EmptyNoFilterMatch, showClearFilterButton: true);
+				EmptyStatePanel.Visibility = Visibility.Visible;
 			} else {
-				EmptyHint.Visibility = Visibility.Collapsed;
+				EmptyClearFilterButton.Visibility = Visibility.Collapsed;
+				EmptyStatePanel.Visibility = Visibility.Collapsed;
 			}
 		} else {
 			int total = _totalFileCount;
 			SetStatus(() => Loc.Format(Strings.StatusDone, total));
-			EmptyHint.Visibility = Visibility.Collapsed;
+			EmptyClearFilterButton.Visibility = Visibility.Collapsed;
+			EmptyStatePanel.Visibility = Visibility.Collapsed;
 		}
 	}
 
@@ -465,7 +509,7 @@ public partial class MainWindow : Window {
 			return;
 		}
 
-		SummaryWindow window = new(_flatView.Root) {
+		SummaryWindow window = new(_flatView.Root, this) {
 			Owner = this
 		};
 		window.Closed += (_, _) => _summaryWindow = null;
@@ -572,12 +616,13 @@ public partial class MainWindow : Window {
 		_flatView.SetRoot(null);
 		RebuildFilterOptions(null);
 		ClearFilterButton.Visibility = Visibility.Collapsed;
+		EmptyClearFilterButton.Visibility = Visibility.Collapsed;
 		_suppressUiEvents = true;
 		FilterBox.Text = "";
 		_suppressUiEvents = false;
 		UpdateActionButtons();
 
-		EmptyHint.Visibility = Visibility.Collapsed;
+		EmptyStatePanel.Visibility = Visibility.Collapsed;
 		SetStatus(() => Strings.StatusScanning);
 
 		Progress<(int scanned, string current)> progress = new(p => {
@@ -591,14 +636,14 @@ public partial class MainWindow : Window {
 			if (token.IsCancellationRequested) {
 				SetStatus(() => Strings.StatusCancelled);
 				SetEmpty(() => Strings.EmptyCancelled);
-				EmptyHint.Visibility = Visibility.Visible;
+				EmptyStatePanel.Visibility = Visibility.Visible;
 				return;
 			}
 
 			if (root is null) {
 				SetStatus(() => Strings.StatusDirMissing);
 				SetEmpty(() => Strings.EmptyDirMissing);
-				EmptyHint.Visibility = Visibility.Visible;
+				EmptyStatePanel.Visibility = Visibility.Visible;
 				return;
 			}
 
@@ -613,16 +658,16 @@ public partial class MainWindow : Window {
 			if (_totalFileCount == 0) {
 				SetStatus(() => Strings.StatusNoneFound);
 				SetEmpty(() => Strings.EmptyNoneFound);
-				EmptyHint.Visibility = Visibility.Visible;
+				EmptyStatePanel.Visibility = Visibility.Visible;
 			} else {
 				int count = _totalFileCount;
 				SetStatus(() => Loc.Format(Strings.StatusDone, count));
-				EmptyHint.Visibility = Visibility.Collapsed;
+				EmptyStatePanel.Visibility = Visibility.Collapsed;
 			}
 		} catch (OperationCanceledException) {
 			SetStatus(() => Strings.StatusCancelled);
 			SetEmpty(() => Strings.EmptyCancelled);
-			EmptyHint.Visibility = Visibility.Visible;
+			EmptyStatePanel.Visibility = Visibility.Visible;
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 			SetStatus(() => Strings.StatusFailed);
